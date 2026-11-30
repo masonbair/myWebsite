@@ -58,7 +58,8 @@ export function Leaderboard({ onClose }: { onClose: () => void }) {
     }
     const finalName = [...(name.trim() || playerName).replace(/\s+/g, " ")].slice(0, MAX_NAME).join("").trim();
     setSaving(true);
-    const result = await submitSharedScore({ name: finalName, score, ...(session && { session }) });
+    const token = await game.startToken();
+    const result = token ? await submitSharedScore({ name: finalName, score, token }) : ({ kind: "offline" } as const);
     const verb = savedScore > 0 ? "Updated" : "Saved";
     setSaving(false);
     if (result.kind === "rejected") {

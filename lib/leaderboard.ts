@@ -1,7 +1,7 @@
 // Client-safe: no secrets here. Server validation and storage live in leaderboard-server.ts.
 export type Entry = { name: string; score: number };
-/** A score plus the id of the game session it came from, so later saves update it. */
-export type SessionEntry = Entry & { session?: string };
+/** A score plus the server-signed start token of the game it came from, so later saves update it. */
+export type TokenEntry = Entry & { token: string };
 export type ScoreEntry = Entry & { date: string; session?: string };
 
 // Same key and shape as the old static site, so visitors keep their scores.
@@ -70,8 +70,19 @@ const REJECTED: Record<string, string> = {
   rate_limited: "Too many scores from you. Try again in a few minutes.",
 };
 
+/** Asks the server to start a game; the token, or null when the shared board can't be reached. */
+export async function startSharedGame(): Promise<string | null> {
+  try {
+    const res = await fetch("/api/leaderboard/start", { method: "POST", cache: "no-store" });
+    const token = res.ok ? ((await res.json()) as { token?: unknown }).token : null;
+    return typeof token === "string" ? token : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Posts a score to the shared board; "offline" means the caller should save locally. */
-export async function submitSharedScore(entry: SessionEntry): Promise<SubmitResult> {
+export async function submitSharedScore(entry: TokenEntry): Promise<SubmitResult> {
   try {
     const res = await fetch("/api/leaderboard", {
       method: "POST",
