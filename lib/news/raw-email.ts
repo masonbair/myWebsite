@@ -1,6 +1,7 @@
 import "server-only";
-import { get } from "@vercel/blob";
+import { BlobStoreSuspendedError, get, put } from "@vercel/blob";
 import { parseEmail, type ParsedEmail } from "./email";
+import { RawStoreDownError } from "./ingest";
 
 const MAX_RAW_BYTES = 10_000_000;
 
@@ -13,5 +14,15 @@ export async function loadRawEmail(rawPath: string): Promise<ParsedEmail | null>
     return await parseEmail(new Uint8Array(await new Response(blob.stream).arrayBuffer()));
   } catch {
     return null;
+  }
+}
+
+/** Writes a raw email to the private blob store; a paused store becomes RawStoreDownError. */
+export async function saveRawEmail(rawPath: string, raw: Uint8Array): Promise<void> {
+  try {
+    await put(rawPath, Buffer.from(raw), { access: "private", addRandomSuffix: false, allowOverwrite: true });
+  } catch (error) {
+    if (error instanceof BlobStoreSuspendedError) throw new RawStoreDownError(error.message);
+    throw error;
   }
 }

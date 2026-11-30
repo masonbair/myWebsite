@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import type { ParsedEmail } from "@/lib/news/email";
 import { alignedDkimFrom } from "@/lib/news/dkim";
-import { ingestEmail, publicIssueUrl, type IngestDeps } from "@/lib/news/ingest";
+import { ingestEmail, publicIssueUrl, RawStoreDownError, type IngestDeps } from "@/lib/news/ingest";
 import type { NewIssue, NewsSource } from "@/lib/news/types";
 import { signRaw, testResolver } from "./dkim-fixture";
 
@@ -49,6 +49,28 @@ describe("ingestEmail", () => {
     expect(second).toMatchObject({ status: "duplicate", id: first.id, issueStatus: "pending" });
     expect(putRaw).toHaveLength(1);
     expect(putRaw[0]).toMatch(/^news\/raw\/2026\/11\/[0-9a-f]{64}\.eml$/);
+  });
+
+  it("still saves the issue, with no raw path, when the raw email store is down", async () => {
+    const { deps, rows } = fakeDeps();
+    deps.putRaw = async () => {
+      throw new RawStoreDownError("This store has been suspended.");
+    };
+    const result = await ingestEmail(load("issue.eml"), deps, webhook());
+    expect(result).toMatchObject({ status: "created", issueStatus: "pending" });
+    const row = [...rows.values()][0];
+    expect(row.rawPath).toBe("");
+    expect(row.cleanText).not.toBe("");
+    expect(row.lastError).toContain("This store has been suspended.");
+  });
+
+  it("throws on any other raw store error, so the sender retries", async () => {
+    const { deps, rows } = fakeDeps();
+    deps.putRaw = async () => {
+      throw new Error("network blip");
+    };
+    await expect(ingestEmail(load("issue.eml"), deps, webhook())).rejects.toThrow("network blip");
+    expect(rows.size).toBe(0);
   });
 
   it("stores the row with local publish day and public url", async () => {

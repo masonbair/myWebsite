@@ -43,6 +43,14 @@ export default async function NewsPage() {
         </p>
       ) : (
         <>
+          {overview.rawNotSavedAt && (
+            <p role="status" className={`${panel} mt-8 p-5 text-sm text-ink sm:p-6`}>
+              <span className="font-semibold text-accent-ink">File storage is paused.</span> Vercel paused the Blob store, so the newest
+              newsletter ({timeAgo(overview.rawNotSavedAt)}) came in without its original email saved. Newsletters still arrive and get
+              read. Held-back emails show their saved text only, and the daily hub backup cannot run until the store is back.
+            </p>
+          )}
+
           <section aria-labelledby="costs" className={`${panel} mt-8 p-5 sm:p-6`}>
             <h2 id="costs" className="text-sm font-semibold text-ink">
               Cost this month

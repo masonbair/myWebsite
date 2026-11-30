@@ -1,6 +1,6 @@
 import { Resolver } from "node:dns/promises";
-import { put } from "@vercel/blob";
 import { createIngestDeps } from "@/lib/news/ingest-store";
+import { saveRawEmail } from "@/lib/news/raw-email";
 import { handleInbound } from "@/lib/news/resend";
 import { serviceClient } from "@/lib/supabase/server";
 
@@ -21,13 +21,7 @@ export async function POST(request: Request) {
       return dns.resolveTxt(name);
     },
     ingest: dbReady
-      ? createIngestDeps(
-          serviceClient(),
-          async (path, raw) => {
-            await put(path, Buffer.from(raw), { access: "private", addRandomSuffix: false, allowOverwrite: true });
-          },
-          process.env.HUB_TIME_ZONE || "America/New_York",
-        )
+      ? createIngestDeps(serviceClient(), saveRawEmail, process.env.HUB_TIME_ZONE || "America/New_York")
       : null,
   });
 }

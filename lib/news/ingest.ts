@@ -1,9 +1,14 @@
 import { matchSource, parseEmail, cleanText, sha256Hex, type ParsedEmail } from "./email";
 import type { IssueStatus, NewIssue, NewsSource } from "./types";
 
+/** Thrown by `putRaw` when the store refuses writes for a long time (a paused store), so waiting for a retry would lose the email. */
+export class RawStoreDownError extends Error {
+  name = "RawStoreDownError";
+}
+
 export type IngestDeps = {
   sources(): Promise<NewsSource[]>;
-  /** Must be overwrite-safe: the same path can be written again on a retry. */
+  /** Must be overwrite-safe: the same path can be written again on a retry. Throws RawStoreDownError when the store is paused. */
   putRaw(path: string, raw: Uint8Array): Promise<void>;
   insertIssue(row: NewIssue): Promise<{ id: string } | null>;
   findIssueId(messageId: string): Promise<string | null>;
@@ -113,10 +118,17 @@ export async function ingestEmail(raw: Uint8Array, deps: IngestDeps, via: Ingest
   if (existing) return { status: "duplicate", id: existing, issueStatus };
 
   const date = email?.date ?? null;
-  const rawPath = date
+  let rawPath = date
     ? `news/raw/${dayIn(date, "UTC").slice(0, 4)}/${dayIn(date, "UTC").slice(5, 7)}/${sha256Hex(messageId)}.eml`
     : `news/raw/undated/${sha256Hex(messageId)}.eml`;
-  await deps.putRaw(rawPath, raw);
+  try {
+    await deps.putRaw(rawPath, raw);
+  } catch (error) {
+    if (!(error instanceof RawStoreDownError)) throw error;
+    // The text below is all extraction needs; an empty path tells the hub news page the original was not kept.
+    rawPath = "";
+    errors.push(`raw email not saved: ${reason(error)}`);
+  }
 
   let publishedOn: string | null = null;
   let clean = "";
