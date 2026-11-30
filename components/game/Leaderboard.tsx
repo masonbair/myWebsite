@@ -20,7 +20,7 @@ const FOOTER = { loading: "", shared: "Scores are shared with everyone.", local:
 
 /** Score popover under the nav pill: save the current score and see the shared top scores, or local ones offline. */
 export function Leaderboard({ onClose }: { onClose: () => void }) {
-  const { score, playerName, savedScore } = useGame();
+  const { score, playerName, savedScore, session } = useGame();
   const reduce = useReducedMotion();
   const [mode, setMode] = useState<keyof typeof FOOTER>("loading");
   const [scores, setScores] = useState<Entry[]>([]);
@@ -58,7 +58,8 @@ export function Leaderboard({ onClose }: { onClose: () => void }) {
     }
     const finalName = [...(name.trim() || playerName).replace(/\s+/g, " ")].slice(0, MAX_NAME).join("").trim();
     setSaving(true);
-    const result = await submitSharedScore({ name: finalName, score });
+    const result = await submitSharedScore({ name: finalName, score, ...(session && { session }) });
+    const verb = savedScore > 0 ? "Updated" : "Saved";
     setSaving(false);
     if (result.kind === "rejected") {
       setMessage(result.message);
@@ -68,16 +69,16 @@ export function Leaderboard({ onClose }: { onClose: () => void }) {
       setScores(result.entries);
       setMode("shared");
       setSavedAt(result.entries.findIndex((s) => s.name === finalName && s.score === score));
-      setMessage(`Saved ${finalName} with ${score} points.`);
+      setMessage(`${verb} ${finalName} with ${score} points.`);
     } else {
-      const { entry, list } = saveScore(finalName, score);
+      const { entry, list } = saveScore(finalName, score, session || undefined);
       setScores(list);
       setMode("local");
       setSavedAt(list.indexOf(entry));
       setMessage(OFFLINE);
     }
     setName("");
-    game.markSaved(score);
+    game.markSaved(score, finalName);
   }
 
   return (

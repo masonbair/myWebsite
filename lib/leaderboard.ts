@@ -1,6 +1,8 @@
 // Client-safe: no secrets here. Server validation and storage live in leaderboard-server.ts.
 export type Entry = { name: string; score: number };
-export type ScoreEntry = Entry & { date: string };
+/** A score plus the id of the game session it came from, so later saves update it. */
+export type SessionEntry = Entry & { session?: string };
+export type ScoreEntry = Entry & { date: string; session?: string };
 
 // Same key and shape as the old static site, so visitors keep their scores.
 export const LEADERBOARD_KEY = "catGameLeaderboard";
@@ -26,10 +28,11 @@ export function loadScores(): ScoreEntry[] {
   }
 }
 
-/** Adds a score and returns the new entry plus the new list, even when it could not be stored. */
-export function saveScore(name: string, score: number): { entry: ScoreEntry; list: ScoreEntry[] } {
-  const entry = { name: [...name.trim()].slice(0, MAX_NAME).join(""), score, date: new Date().toISOString() };
-  const list = [...loadScores(), entry].sort((a, b) => b.score - a.score).slice(0, MAX_ENTRIES);
+/** Adds a score, replacing any earlier one from the same session, and returns the entry plus the new list even when it could not be stored. */
+export function saveScore(name: string, score: number, session?: string): { entry: ScoreEntry; list: ScoreEntry[] } {
+  const entry: ScoreEntry = { name: [...name.trim()].slice(0, MAX_NAME).join(""), score, date: new Date().toISOString(), ...(session && { session }) };
+  const others = loadScores().filter((e) => !session || e.session !== session);
+  const list = [...others, entry].sort((a, b) => b.score - a.score).slice(0, MAX_ENTRIES);
   try {
     localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(list));
   } catch {}
@@ -68,7 +71,7 @@ const REJECTED: Record<string, string> = {
 };
 
 /** Posts a score to the shared board; "offline" means the caller should save locally. */
-export async function submitSharedScore(entry: Entry): Promise<SubmitResult> {
+export async function submitSharedScore(entry: SessionEntry): Promise<SubmitResult> {
   try {
     const res = await fetch("/api/leaderboard", {
       method: "POST",
