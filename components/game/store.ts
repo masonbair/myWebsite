@@ -10,9 +10,13 @@ type GameState = {
   /** Picked after mount so server and client HTML match. */
   color: string | null;
   playerName: string;
+  /** Last score sent to a leaderboard, so one run cannot be saved twice. */
+  savedScore: number;
+  /** Ties this visit's saves to one leaderboard row. */
+  session: string;
 };
 
-const serverState: GameState = { score: 0, playing: false, leaderboardOpen: false, color: null, playerName: "" };
+const serverState: GameState = { score: 0, playing: false, leaderboardOpen: false, color: null, playerName: "", savedScore: 0, session: "" };
 
 // Module-level store: the score pill lives in the server-rendered Nav, the cat in the page.
 let state = serverState;
@@ -35,7 +39,7 @@ export function useGame() {
 }
 
 export const game = {
-  init: () => state.color ?? set({ color: randomCatColor(), playerName: randomPlayerName() }),
+  init: () => state.color ?? set({ color: randomCatColor(), playerName: randomPlayerName(), session: crypto.randomUUID() }),
   scorePoint: () => set({ score: state.score + 1 }),
   togglePlay: () => set({ playing: !state.playing }),
   setLeaderboardOpen: (leaderboardOpen: boolean) => set({ leaderboardOpen }),
@@ -49,5 +53,6 @@ export const game = {
     placeholderFocused = false;
     return had;
   },
-  newPlayerName: () => set({ playerName: randomPlayerName() }),
+  /** Records a saved score and keeps its name, so a later save updates the same entry. */
+  markSaved: (savedScore: number, playerName: string) => set({ savedScore, playerName }),
 };

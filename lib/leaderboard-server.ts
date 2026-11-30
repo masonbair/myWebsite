@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { isIPv6 } from "node:net";
 import { createClient } from "@supabase/supabase-js";
 import { RegExpMatcher, englishDataset, englishRecommendedTransformers } from "obscenity";
-import { MAX_NAME, MAX_SCORE, RATE_LIMIT, type Entry } from "./leaderboard";
+import { MAX_NAME, MAX_SCORE, RATE_LIMIT, type SessionEntry } from "./leaderboard";
 
 export type EntryError = "bad_name" | "offensive_name" | "bad_score";
 export type RequestError = EntryError | "bad_request";
@@ -12,12 +12,13 @@ const TOP = 10;
 const MAX_BODY = 1024;
 // Control, format (zero-width, right-to-left) and unpaired surrogate characters can disguise or corrupt a name.
 const HIDDEN_CHARS = /[\p{Cc}\p{Cf}\p{Cs}]/u;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const matcher = new RegExpMatcher({ ...englishDataset.build(), ...englishRecommendedTransformers });
 
 /** Checks and tidies a posted score; extra fields are dropped. */
-export function validateEntry(raw: unknown): { ok: true; entry: Entry } | { ok: false; error: EntryError } {
-  const { name, score } = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+export function validateEntry(raw: unknown): { ok: true; entry: SessionEntry } | { ok: false; error: EntryError } {
+  const { name, score, session } = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
   if (typeof name !== "string" || HIDDEN_CHARS.test(name)) return { ok: false, error: "bad_name" };
   const clean = name.trim().replace(/\s+/g, " ");
   // Count code points, like Postgres char_length, not UTF-16 units.
@@ -27,7 +28,8 @@ export function validateEntry(raw: unknown): { ok: true; entry: Entry } | { ok: 
     return { ok: false, error: "bad_score" };
   }
   if (matcher.hasMatch(clean)) return { ok: false, error: "offensive_name" };
-  return { ok: true, entry: { name: clean, score } };
+  const validSession = typeof session === "string" && UUID.test(session) ? session.toLowerCase() : undefined;
+  return { ok: true, entry: { name: clean, score, ...(validSession && { session: validSession }) } };
 }
 
 /** Salted sha256 hex of an IP, so raw IPs are never stored. */
@@ -53,9 +55,10 @@ export function clientIp(req: Request): string {
 }
 
 export type LeaderboardStore = {
-  top(limit: number): Promise<Entry[]>;
+  top(limit: number): Promise<{ name: string; score: number }[]>;
   countSince(ipHash: string, since: Date): Promise<number>;
-  insert(row: Entry & { ip_hash: string }): Promise<void>;
+  /** Updates the row with the same session, or adds a new row. */
+  save(row: SessionEntry & { ip_hash: string }): Promise<void>;
 };
 
 type Deps = { store: LeaderboardStore | null; salt: string | undefined; now?: () => Date };
@@ -98,7 +101,7 @@ export function createLeaderboardHandlers({ store, salt, now = () => new Date() 
         // Check then insert is not atomic, so a burst can slip a few extra rows past the limit; fine at this scale.
         const since = new Date(now().getTime() - RATE_LIMIT.windowMinutes * 60_000);
         if ((await store.countSince(ipHash, since)) >= RATE_LIMIT.max) return json({ error: "rate_limited" }, 429);
-        await store.insert({ ...result.entry, ip_hash: ipHash });
+        await store.save({ ...result.entry, ip_hash: ipHash });
         return json({ entries: await store.top(TOP) }, 201);
       } catch (err) {
         console.error("leaderboard POST failed", err);
@@ -134,7 +137,12 @@ export function supabaseStore(): LeaderboardStore | null {
       if (error) throw error;
       return count ?? 0;
     },
-    async insert(row) {
+    async save(row) {
+      if (row.session) {
+        const { data, error } = await db.from("leaderboard").update({ name: row.name, score: row.score }).eq("session", row.session).select("id");
+        if (error) throw error;
+        if (data.length > 0) return;
+      }
       const { error } = await db.from("leaderboard").insert(row);
       if (error) throw error;
     },

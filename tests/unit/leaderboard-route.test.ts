@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { clientIp, createLeaderboardHandlers, hashIp, type LeaderboardStore } from "@/lib/leaderboard-server";
 
-type Row = { name: string; score: number; ip_hash: string; created_at: number };
+type Row = { name: string; score: number; ip_hash: string; created_at: number; session?: string };
 
 function fakeStore(rows: Row[] = []) {
   let clock = Date.parse("2026-11-04T12:00:00Z");
@@ -15,8 +15,10 @@ function fakeStore(rows: Row[] = []) {
     async countSince(ipHash, since) {
       return rows.filter((r) => r.ip_hash === ipHash && r.created_at >= since.getTime()).length;
     },
-    async insert(row) {
-      rows.push({ ...row, created_at: clock });
+    async save(row) {
+      const same = row.session ? rows.find((r) => r.session === row.session) : undefined;
+      if (same) Object.assign(same, { name: row.name, score: row.score });
+      else rows.push({ ...row, created_at: clock });
     },
   };
   return {
@@ -48,6 +50,17 @@ describe("POST /api/leaderboard", () => {
     expect(await res.json()).toEqual({ entries: [{ name: "Mason B", score: 12 }] });
     expect(rows).toHaveLength(1);
     expect(rows[0].ip_hash).toBe(hashIp("1.2.3.4", "test-salt"));
+  });
+
+  it("updates the same session's entry instead of adding another", async () => {
+    const { POST, rows } = setup();
+    const session = "0b5e8f3a-6c1d-4f2e-9a7b-3c4d5e6f7a8b";
+    await POST(post({ name: "Tester", score: 2, session }));
+    const res = await POST(post({ name: "Tester", score: 7, session }));
+    expect(await res.json()).toEqual({ entries: [{ name: "Tester", score: 7 }] });
+    expect(rows).toHaveLength(1);
+    await POST(post({ name: "Tester", score: 3, session: "not-a-uuid" }));
+    expect(rows).toHaveLength(2);
   });
 
   it("gives 429 on the sixth post from one IP within 10 minutes", async () => {
@@ -141,7 +154,7 @@ describe("unavailable", () => {
     const broken: LeaderboardStore = {
       top: () => Promise.reject(new Error("db down")),
       countSince: () => Promise.reject(new Error("db down")),
-      insert: () => Promise.reject(new Error("db down")),
+      save: () => Promise.reject(new Error("db down")),
     };
     const { GET, POST } = createLeaderboardHandlers({ store: broken, salt: "s" });
     expect((await GET()).status).toBe(500);
