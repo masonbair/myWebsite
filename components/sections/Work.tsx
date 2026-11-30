@@ -12,7 +12,7 @@ export function Work() {
           <li key={`${w.title}-${w.org}`} className="grid grid-cols-[4rem_1fr] gap-x-5 md:grid-cols-[5rem_1fr] md:gap-x-8 lg:grid-cols-[12.5rem_5rem_1fr]">
             <p className="hidden pt-2 text-right text-sm font-medium whitespace-nowrap text-mute lg:block">{w.dates}</p>
             <div className="flex flex-col items-center">
-              <div className="relative size-16 shrink-0 overflow-hidden rounded-2xl border-[2.5px] border-line bg-ink/5 shadow-sticker-sm md:size-20">
+              <div className="relative size-16 shrink-0 overflow-hidden rounded-md border-[2.5px] border-line bg-ink/5 shadow-sticker-sm md:size-20">
                 {isCollectorPhotoSrc(w.image.src) ? (
                   <CollectorImage src={w.image.src} alt={w.image.alt} fill sizes="80px" className="object-cover" />
                 ) : (

@@ -33,7 +33,7 @@ export function Nav() {
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a
           href="/#"
-          className={`pointer-events-auto inline-flex shrink-0 -rotate-2 items-center rounded-xl border-[2.5px] border-line bg-surface px-3 py-1 text-lg leading-tight font-bold tracking-tight text-ink shadow-sticker-sm md:text-xl ${focusRing}`}
+          className={`pointer-events-auto inline-flex shrink-0 -rotate-2 items-center rounded-md border-[2.5px] border-line bg-surface px-3 py-1 text-lg leading-tight font-bold tracking-tight text-ink shadow-sticker-sm md:text-xl ${focusRing}`}
         >
           mason bair
           <span aria-hidden className="caret text-accent-ink" />

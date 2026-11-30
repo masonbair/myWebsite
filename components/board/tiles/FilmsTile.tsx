@@ -3,7 +3,7 @@ import Image from "next/image";
 import { tag } from "@/components/ui/sticker";
 import { LETTERBOXD_PROFILE, LETTERBOXD_USER, stars, type Film } from "@/lib/letterboxd";
 import { timeAgo } from "@/lib/time";
-import { Prompt, Tile } from "../Tile";
+import { Tile } from "../Tile";
 
 const focusRing = "outline-none focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-night";
 
@@ -27,10 +27,7 @@ function Rating({ film, className = "" }: { film: Film; className?: string }) {
 function Header() {
   return (
     <div className="flex items-center justify-between gap-2">
-      <div>
-        <Prompt className="text-night/70">letterboxd --recent</Prompt>
-        <FilmSlate weight="light" size={28} className="mt-2 text-night" aria-hidden />
-      </div>
+      <FilmSlate weight="light" size={28} className="text-night" aria-hidden />
       <a
         href={LETTERBOXD_PROFILE}
         target="_blank"
@@ -47,7 +44,7 @@ function Header() {
 
 function Poster({ film }: { film: Film }) {
   return (
-    <div className="relative aspect-[2/3] w-2/5 shrink-0 self-center overflow-hidden rounded-lg border-2 border-night bg-night/10">
+    <div className="relative aspect-[2/3] w-2/5 shrink-0 self-center overflow-hidden rounded-md border-2 border-night bg-night/10">
       {film.poster && <Image src={film.poster} alt="" fill sizes="(min-width: 1024px) 15vw, 40vw" className="object-cover" />}
     </div>
   );

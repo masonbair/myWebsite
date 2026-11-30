@@ -4,28 +4,32 @@ import { fixtureUrl } from "./fixture-servers";
 const animationName = (page: Page, selector: string) =>
   page.locator(selector).first().evaluate((el) => getComputedStyle(el).animationName);
 
-test("lower tiles swing in on scroll", async ({ page }) => {
+test("only the first-screen tiles settle in, by transform alone", async ({ page }) => {
   await page.goto(fixtureUrl("full"));
-  const supported = await page.evaluate(() => CSS.supports("animation-timeline: view()"));
-  expect(await animationName(page, ".reveal")).toBe(supported ? "swing-in" : "fade-up");
+  const names = await page
+    .locator("[data-board-grid] > [data-tile]")
+    .evaluateAll((els) => Object.fromEntries(els.map((el) => [el.getAttribute("data-tile"), getComputedStyle(el).animationName])));
+  for (const key of ["hello", "location", "photo", "github"]) expect(names[key]).toBe("settle");
+  for (const key of ["projects", "news", "films", "terminal"]) expect(names[key] ?? "none").toBe("none");
+  const opacity = await page.locator('[data-tile="hello"]').evaluate((el) => getComputedStyle(el).opacity);
+  expect(opacity).toBe("1");
 });
 
-test("coffee tiles swing in like the board", async ({ page }) => {
+test("coffee tiles do not animate", async ({ page }) => {
   await page.goto(`${fixtureUrl("full")}coffee`);
-  const supported = await page.evaluate(() => CSS.supports("animation-timeline: view()"));
-  expect(await animationName(page, "[data-coffee-grid] > .reveal")).toBe(supported ? "swing-in-solid" : "fade-up");
+  const names = await page.locator("[data-coffee-grid] > *").evaluateAll((els) => els.map((el) => getComputedStyle(el).animationName));
+  expect(new Set(names)).toEqual(new Set(["none"]));
 });
 
 test.describe("coffee motion", () => {
   test.skip(({ isMobile }) => isMobile, "mouse only");
 
-  test("coffee tiles lean under the mouse and the dots and colors run", async ({ page }) => {
+  test("coffee tiles lean under the mouse and the colors run", async ({ page }) => {
     await page.goto(`${fixtureUrl("full")}coffee`);
     await ready(page);
     const box = (await page.locator('[data-tile="coffee-hero"]').boundingBox())!;
     await page.mouse.move(box.x + box.width - 20, box.y + 40);
     await expect.poll(() => tileVar(page, "coffee-hero", "--lean-r")).not.toBe("");
-    await expect(page.locator("canvas[data-dots]")).toHaveCount(1);
     await expect(page.locator("html")).toHaveAttribute("data-sun", /^(dawn|day|dusk|night)$/);
     await expect(page.locator("canvas[data-doodle]")).toHaveCount(0);
   });
@@ -39,18 +43,10 @@ test.describe("coffee motion", () => {
   });
 });
 
-test("swing is off with reduced motion", async ({ page }) => {
+test("settle is off with reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(fixtureUrl("full"));
   expect(await animationName(page, ".reveal")).toBe("none");
-});
-
-test("first-screen tiles never animate", async ({ page }) => {
-  await page.goto(fixtureUrl("full"));
-  const name = await page
-    .getByRole("heading", { name: "Hey, I am Mason!" })
-    .evaluate((el) => getComputedStyle(el.closest("[data-board-grid] > *")!).animationName);
-  expect(name).toBe("none");
 });
 
 const ready = (page: Page) => expect(page.locator("html[data-board-motion=ready]")).toHaveCount(1, { timeout: 15_000 });
@@ -119,64 +115,6 @@ test.describe("desktop lean", () => {
     await page.mouse.move(box.x + box.width - 5, box.y + 5);
     await page.waitForTimeout(300);
     expect(await tileVar(page, "location", "--lean-r")).toBe("");
-  });
-});
-
-test.describe("dot field", () => {
-  test.skip(({ isMobile }) => isMobile, "mouse only");
-
-  test("dot field appears on desktop", async ({ page }) => {
-    await page.goto(fixtureUrl("full"));
-    await ready(page);
-    const dots = page.locator("canvas[data-dots]");
-    await expect(dots).toHaveCount(1);
-    await expect(dots).toHaveAttribute("aria-hidden", "true");
-    expect(await dots.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe("none");
-  });
-
-  test("dot field resizes", async ({ page }) => {
-    await page.goto(fixtureUrl("full"));
-    await ready(page);
-    await page.setViewportSize({ width: 900, height: 700 });
-    await expect
-      .poll(() =>
-        page.locator("canvas[data-dots]").evaluate((el) => (el as HTMLCanvasElement).width === Math.round(innerWidth * devicePixelRatio)),
-      )
-      .toBe(true);
-  });
-
-  test("dot loop stops when idle", async ({ page }) => {
-    await page.goto(fixtureUrl("full"));
-    await ready(page);
-    await page.mouse.move(300, 300);
-    await page.mouse.move(340, 320);
-    await expect(page.locator("canvas[data-dots]")).toHaveAttribute("data-running", "true");
-    await expect(page.locator("canvas[data-dots]")).toHaveAttribute("data-running", "false", { timeout: 2_000 });
-  });
-
-  test("scrolling redraws dots once per frame, not per event", async ({ page }) => {
-    await page.goto(fixtureUrl("full"));
-    await ready(page);
-    await expect(page.locator("canvas[data-dots]")).toHaveCount(1);
-    const fillsDuringBurst = await page.evaluate(() => {
-      let fills = 0;
-      const fill = CanvasRenderingContext2D.prototype.fill;
-      CanvasRenderingContext2D.prototype.fill = function (this: CanvasRenderingContext2D, ...args: never[]) {
-        fills++;
-        return Reflect.apply(fill, this, args);
-      };
-      for (let i = 0; i < 20; i++) window.dispatchEvent(new Event("scroll"));
-      CanvasRenderingContext2D.prototype.fill = fill;
-      return fills;
-    });
-    expect(fillsDuringBurst).toBe(0);
-  });
-
-  test("no dot field with reduced motion", async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto(fixtureUrl("full"));
-    await ready(page);
-    await expect(page.locator("canvas[data-dots]")).toHaveCount(0);
   });
 });
 
@@ -340,12 +278,6 @@ test.describe("touch", () => {
       );
     }
     expect(await doodleInk(page)).toBe(false);
-  });
-
-  test("no dot field on touch", async ({ page }) => {
-    await page.goto(fixtureUrl("full"));
-    await ready(page);
-    await expect(page.locator("canvas[data-dots]")).toHaveCount(0);
   });
 
   test("no lean on touch, press still lifts", async ({ page }) => {

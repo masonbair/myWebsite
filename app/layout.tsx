@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import { Familjen_Grotesk, JetBrains_Mono, Recursive, Schibsted_Grotesk, Space_Grotesk } from "next/font/google";
 import { Nav } from "@/components/Nav";
 import { PublicOnly } from "@/components/PublicOnly";
 import now from "@/content/now.json";
@@ -8,6 +8,14 @@ import "./globals.css";
 
 const grotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-grotesk" });
 const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains" });
+// Candidates for replacing Space Grotesk, shown only with ?font=a|b|c; not preloaded so the default page pays nothing for them.
+const schibsted = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-a", preload: false });
+const recursive = Recursive({ subsets: ["latin"], variable: "--font-b", axes: ["CASL"], preload: false });
+const familjen = Familjen_Grotesk({ subsets: ["latin"], variable: "--font-c", preload: false });
+const fontVariables = [grotesk, jetbrains, schibsted, recursive, familjen].map((f) => f.variable).join(" ");
+
+// Runs before paint so the compared font shows without a flash; the layout cannot read search params itself.
+const fontSwitch = `{const f=new URLSearchParams(location.search).get("font");if(/^[abc]$/.test(f))document.documentElement.dataset.font=f}`;
 
 const title = `Mason Bair | ${role.title} & Digital Nomad`;
 
@@ -25,7 +33,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${grotesk.variable} ${jetbrains.variable}`}>
+    <html lang="en" className={fontVariables} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: fontSwitch }} />
+      </head>
       <body className="font-sans antialiased">
         <PublicOnly>
           <Nav />

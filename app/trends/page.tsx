@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import Link from "next/link";
 import { Newspaper, TrendUp } from "@phosphor-icons/react/dist/ssr";
-import { Reveal } from "@/components/board/Reveal";
-import { Prompt, Tile } from "@/components/board/Tile";
+import { Tile } from "@/components/board/Tile";
 import { tag } from "@/components/ui/sticker";
 import { JsonLd } from "@/components/JsonLd";
 import {
@@ -72,8 +71,7 @@ export default async function TrendsPage() {
       <div className="grid gap-4 md:gap-5 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <Tile core="flex h-full flex-col bg-surface p-7 md:p-12">
-            <Prompt className="text-accent-ink">cat trends.txt</Prompt>
-            <h1 className="mt-2 max-w-[16ch] text-5xl leading-[0.95] font-bold tracking-[-0.04em] text-ink md:text-6xl">
+            <h1 className="max-w-[16ch] text-5xl leading-[0.95] font-bold tracking-[-0.04em] text-ink md:text-6xl">
               What six newsletters talked about
             </h1>
             <p className="mt-6 max-w-[52ch] text-lg leading-relaxed text-mute">
@@ -137,7 +135,7 @@ export default async function TrendsPage() {
       </div>
 
       {topics.length === 0 && companies.length === 0 ? (
-        <Reveal index={2} className="mt-4 block md:mt-5">
+        <div className="mt-4 md:mt-5">
           <div className="rounded-tile border-2 border-dashed border-line/40 px-7 py-10 md:px-12">
             <Newspaper
               weight="light"
@@ -152,23 +150,22 @@ export default async function TrendsPage() {
               Counts show up here once the first newsletters have been read.
             </p>
           </div>
-        </Reveal>
+        </div>
       ) : (
         <div className="mt-4 grid gap-4 md:mt-5 md:gap-5 lg:grid-cols-12">
           {[
-            { id: "topics", title: "Topics", prompt: "ls topics/", subjects: topics },
-            { id: "companies", title: "Companies", prompt: "ls companies/", subjects: companies },
-          ].map(({ id, title, prompt, subjects }, i) =>
+            { id: "topics", title: "Topics", subjects: topics },
+            { id: "companies", title: "Companies", subjects: companies },
+          ].map(({ id, title, subjects }) =>
             subjects.length > 0 ? (
-              <Reveal key={id} index={i + 2} className="lg:col-span-12">
+              <div key={id} className="lg:col-span-12">
                 <section aria-labelledby={`${id}-title`}>
                   <Tile core="bg-surface p-3 md:p-6">
                     <div className="flex flex-wrap items-end justify-between gap-2 px-4 pt-4 pb-3">
                       <div>
-                        <Prompt className="text-accent-ink">{prompt}</Prompt>
                         <h2
                           id={`${id}-title`}
-                          className="mt-2 text-3xl leading-none font-bold tracking-[-0.04em] text-ink md:text-4xl"
+                          className="text-3xl leading-none font-bold tracking-[-0.04em] text-ink md:text-4xl"
                         >
                           {title}
                         </h2>
@@ -180,7 +177,7 @@ export default async function TrendsPage() {
                     <TrendList subjects={subjects} movers={byId} />
                   </Tile>
                 </section>
-              </Reveal>
+              </div>
             ) : null,
           )}
         </div>

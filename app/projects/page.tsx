@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Coffee } from "@phosphor-icons/react/dist/ssr";
-import { Prompt, Tile } from "@/components/board/Tile";
+import { Tile } from "@/components/board/Tile";
 import { Chips } from "@/components/sections/Section";
 import { buttonBubble, focusRing, focusRingOnColor, stickerButtonShape } from "@/components/ui/sticker";
 import { JsonLd } from "@/components/JsonLd";
@@ -29,8 +29,7 @@ export default function ProjectsPage() {
       <JsonLd data={projectsJsonLd()} />
 
       <Tile core="bg-tea p-7 text-night md:p-12">
-        <Prompt>ls ~/projects</Prompt>
-        <h1 className="mt-2 max-w-[18ch] text-5xl leading-[0.95] font-bold tracking-[-0.04em] md:text-7xl">{title}</h1>
+        <h1 className="max-w-[18ch] text-5xl leading-[0.95] font-bold tracking-[-0.04em] md:text-7xl">{title}</h1>
         <p className="mt-6 max-w-[60ch] text-lg leading-relaxed md:text-xl">
           Things I have built at hackathons, in school and on my own time. Some won prizes, some are still in progress. Want to hear
           the story behind one?

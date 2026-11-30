@@ -63,9 +63,12 @@ export function Resume() {
           >
             <Coffee weight="light" size={20} aria-hidden />
             {coffeeChat.label}
-            <span className="flex size-9 items-center justify-center rounded-full bg-surface text-ink transition-transform duration-300 ease-spring group-hover:translate-x-0.5">
-              <ArrowRight weight="light" size={18} aria-hidden />
-            </span>
+            <ArrowRight
+              weight="bold"
+              size={16}
+              aria-hidden
+              className="mr-3 transition-transform duration-300 ease-spring group-hover:translate-x-0.5 motion-reduce:transition-none"
+            />
           </Link>
           <ul className="flex flex-wrap gap-x-8 gap-y-3">
             <li>

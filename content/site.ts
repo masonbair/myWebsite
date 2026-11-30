@@ -264,8 +264,7 @@ export const siteUrl = "https://masonbair.com";
 export const siteUpdated = "2026-11-25";
 
 export const hello = {
-  tag: "Open to coffee chats",
   heading: "Hey, I am Mason!",
   body: `I am fortunate enough to be a ${roleLower} and digital nomad, where I work from all over the world. As well, I love having coffee chats. Feel free to sign up, I would love to chat with you, no matter who you are or what you do!`,
-  note: "30 min, video",
+  note: "Open to coffee chats · 30 min, video",
 };

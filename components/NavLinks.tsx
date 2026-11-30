@@ -10,11 +10,11 @@ export function isCurrent(href: string, path: string) {
   return (path === "/" && href === "/#") || href === path;
 }
 
-/** Desktop links in one sticker pill; the current page shows as an outlined pill. */
+/** Desktop links on one sticker strip; the current page shows outlined. */
 export function NavLinks({ links }: { links: NavLink[] }) {
   const path = usePathname();
   return (
-    <ul className="pointer-events-auto hidden items-center gap-0.5 rounded-full border-[2.5px] border-line bg-surface p-1 shadow-sticker-sm lg:flex">
+    <ul className="pointer-events-auto hidden items-center gap-0.5 rounded-md border-[2.5px] border-line bg-surface p-1 shadow-sticker-sm lg:flex">
       {links.map(({ label, href, external, highlight }) => {
         const current = isCurrent(href, path);
         return (
@@ -23,7 +23,7 @@ export function NavLinks({ links }: { links: NavLink[] }) {
               href={href}
               aria-current={current ? "page" : undefined}
               {...(external && { target: "_blank", rel: "noopener noreferrer" })}
-              className={`flex items-center gap-1 rounded-full border-2 px-3 py-1 text-sm font-semibold whitespace-nowrap transition-colors duration-200 ease-spring ${
+              className={`flex items-center gap-1 rounded-sm border-2 px-3 py-1 text-sm font-semibold whitespace-nowrap transition-colors duration-200 ease-spring ${
                 highlight
                   ? "border-line bg-tea text-night"
                   : current

@@ -41,7 +41,7 @@ export function NavMenu({ links }: { links: NavLink[] }) {
         aria-controls="mobile-menu"
         aria-label={open ? "Close menu" : "Open menu"}
         onClick={() => setOpen((o) => !o)}
-        className="flex h-10 items-center rounded-full border-[2.5px] border-line bg-surface px-4 text-sm font-bold text-ink shadow-sticker-sm outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-accent-ink active:translate-x-0.5 active:translate-y-0.5 active:shadow-none lg:hidden"
+        className="flex h-10 items-center rounded-md border-[2.5px] border-line bg-surface px-4 text-sm font-bold text-ink shadow-sticker-sm outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-accent-ink active:translate-x-0.5 active:translate-y-0.5 active:shadow-none lg:hidden"
       >
         {open ? "Close" : "Menu"}
       </button>

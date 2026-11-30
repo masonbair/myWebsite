@@ -15,9 +15,9 @@ export const stickerButtonShape = `group inline-flex items-center gap-3 rounded-
 /** Ink pill: inverts with the theme. */
 export const stickerButton = `${stickerButtonShape} border-line bg-ink text-canvas ${focusRing}`;
 
-/** Round tea bubble at the end of a sticker button. */
+/** Round tea bubble at the end of a page's one main sticker button; nothing else gets a bubble. */
 export const buttonBubble = "flex size-9 items-center justify-center rounded-full bg-tea text-night";
 
-/** Small outlined label; add border, fill and text size (usually text-[11px]). */
+/** Small outlined label with near-square corners; add border, fill and text size (usually text-[11px]). */
 export const tag =
-  "inline-block rounded-full border-2 px-2.5 py-0.5 leading-snug font-bold tracking-[0.04em] whitespace-nowrap";
+  "inline-block rounded-sm border-2 px-2.5 py-0.5 leading-snug font-bold tracking-[0.04em] whitespace-nowrap";

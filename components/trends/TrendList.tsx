@@ -41,7 +41,7 @@ export function TrendList({ subjects, movers }: { subjects: SubjectSummary[]; mo
           <li key={s.key}>
             <Link
               href={subjectHref(s)}
-              className={`group relative grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1.5 rounded-xl px-4 py-3.5 md:grid-cols-[minmax(0,1fr)_6.5rem_minmax(0,15rem)_9rem_1.25rem] ${focusRing}`}
+              className={`group relative grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1.5 rounded-md px-4 py-3.5 md:grid-cols-[minmax(0,1fr)_6.5rem_minmax(0,15rem)_9rem_1.25rem] ${focusRing}`}
             >
               <span
                 aria-hidden
