@@ -5,7 +5,7 @@ import { getIdeaPage, IDEA_FILTERS, listIdeas } from "./read";
 
 export const MAX_IDEAS_LIMIT = 200;
 export const DEFAULT_IDEAS_LIMIT = 50;
-const DEFAULT_BUDGET_USD: Record<AiFeature, number> = { ideas: 20, news: 25, learn: 10, photos: 1, sessions: 3, nearby: 15 };
+const DEFAULT_BUDGET_USD: Record<AiFeature, number> = { ideas: 20, news: 25, learn: 10, photos: 1, sessions: 3, nearby: 20 };
 const BUDGET_VAR: Record<AiFeature, string> = {
   ideas: "IDEAS_MONTHLY_BUDGET_USD",
   news: "NEWS_MONTHLY_BUDGET_USD",

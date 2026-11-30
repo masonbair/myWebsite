@@ -14,7 +14,8 @@ export const WEEKLY_HOUR = 6;
 export const DAILY_HOUR = 8;
 // A failed run tries once more the next hour; past that the day is skipped so a broken search can't spend all day.
 export const MAX_TRIES = 2;
-const DEFAULT_CAP_USD = 15;
+// About $1.20 on Sundays plus $0.45 a day, so roughly $17 a month.
+const DEFAULT_CAP_USD = 20;
 const CAPPED_KEY = "nearby:capped";
 
 export type NearbyPlace = { city: string | null; region: string; country: string; private: boolean };
@@ -47,9 +48,9 @@ export type NearbyDeps = {
 
 export type NearbyResult =
   | { ran: null; reason: "not due" | "done today" | "no place" | "no key" | "capped" }
-  | { ran: Kind; found: number; picked: number; pinged: boolean; costUsd: number; failed: string[] };
+  | { ran: Kind; found: number; dropped: string[]; picked: number; pinged: boolean; costUsd: number; failed: string[] };
 
-/** NEARBY_MONTHLY_BUDGET_USD when it is a number of zero or more, otherwise $15. */
+/** NEARBY_MONTHLY_BUDGET_USD when it is a number of zero or more, otherwise $20. */
 export function nearbyCapUsd(env: Record<string, string | undefined>): number {
   const raw = env.NEARBY_MONTHLY_BUDGET_USD?.trim();
   if (!raw || !/^\d+(\.\d+)?$/.test(raw)) return DEFAULT_CAP_USD;
@@ -121,5 +122,5 @@ export async function runNearbyJob(deps: NearbyDeps): Promise<NearbyResult> {
   }
   await store.saveRun({ kind, localDate: local.date, area, private: place.private, events: found.events, picked, pinged, costUsd });
   await store.setState(stateKey(kind), { ...state, tries: state.tries + 1, done: true });
-  return { ran: kind, found: found.events.length, picked: picked.length, pinged, costUsd, failed: found.failed };
+  return { ran: kind, found: found.events.length, dropped: found.dropped, picked: picked.length, pinged, costUsd, failed: found.failed };
 }

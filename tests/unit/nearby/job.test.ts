@@ -164,8 +164,8 @@ describe("topics", () => {
   });
 });
 
-test("nearbyCapUsd reads the env, defaulting to $15", () => {
-  expect(nearbyCapUsd({})).toBe(15);
+test("nearbyCapUsd reads the env, defaulting to $20", () => {
+  expect(nearbyCapUsd({})).toBe(20);
   expect(nearbyCapUsd({ NEARBY_MONTHLY_BUDGET_USD: "8.5" })).toBe(8.5);
-  expect(nearbyCapUsd({ NEARBY_MONTHLY_BUDGET_USD: "lots" })).toBe(15);
+  expect(nearbyCapUsd({ NEARBY_MONTHLY_BUDGET_USD: "lots" })).toBe(20);
 });

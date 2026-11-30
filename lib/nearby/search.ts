@@ -19,10 +19,10 @@ export type Kind = "weekly" | "daily";
 export type SearchPlace = { city: string | null; region: string; country: string; timeZone: string };
 export type OnCharge = (charge: { model: ModelId; usage: ClaudeUsage; purpose: string }) => Promise<void>;
 
-/** Lookups per call: weekly searches each topic group on its own; daily is one small call for anything new. */
+/** Lookups per call: weekly searches each topic group on its own; daily is one call across all groups. */
 const BUDGET: Record<Kind, { searches: number; fetches: number }> = {
   weekly: { searches: 8, fetches: 6 },
-  daily: { searches: 6, fetches: 4 },
+  daily: { searches: 8, fetches: 6 },
 };
 
 const nullable = (type: string, description?: string) => ({ type: [type, "null"], ...(description ? { description } : {}) });
@@ -68,7 +68,8 @@ function prompt(place: SearchPlace, today: string, groups: Topics, kind: Kind): 
   const list = Object.entries(groups)
     .map(([g, items]) => `- ${g}: ${items.join(", ")}`)
     .join("\n");
-  const aim = kind === "weekly" ? "Aim for 6-10 events." : "Focus on events announced in the last few days; aim for 3-8.";
+  // Daily can't tell when an event was announced, so it searches the whole week and the sent list filters out what's old.
+  const aim = kind === "weekly" ? "Aim for 6-10 events." : "Aim for 10-15 events spread across the groups, favoring recently posted listings.";
   return `Find in-person events in or near ${where} from ${today} to ${addDays(today, WINDOW_DAYS)} (local time zone ${place.timeZone}).
 
 Topics (use the group name as "topic"):
@@ -151,6 +152,16 @@ async function linkOpens(url: string, fetchFn: typeof fetch): Promise<boolean> {
   }
 }
 
+// Database errors and some SDK failures are plain objects, which String() turns into "[object Object]".
+function reasonText(reason: unknown): string {
+  if (reason instanceof Error) return `${reason.name}: ${reason.message}`.slice(0, 300);
+  try {
+    return JSON.stringify(reason).slice(0, 300);
+  } catch {
+    return String(reason);
+  }
+}
+
 export type FindResult = { events: Event[]; dropped: string[]; failed: string[] };
 
 /** Weekly: one Claude call per topic group, run together; daily: one call for all groups. Keeps events whose own page opens. */
@@ -167,7 +178,7 @@ export async function findEvents(
   const results = await Promise.allSettled(
     calls.map((groups) => callClaude(anthropic, place, prompt(place, today, groups, kind), kind, `${kind}:${Object.keys(groups).join("+")}`, onCharge)),
   );
-  const failed = results.flatMap((r, i) => (r.status === "rejected" ? [`${Object.keys(calls[i]).join(", ")}: ${r.reason instanceof Error ? r.reason.message : String(r.reason)}`] : []));
+  const failed = results.flatMap((r, i) => (r.status === "rejected" ? [`${Object.keys(calls[i]).join(", ")}: ${reasonText(r.reason)}`] : []));
   if (failed.length === calls.length) throw new Error(`every search failed: ${failed.join("; ")}`);
   const all = parseEvents(results.flatMap((r) => (r.status === "fulfilled" ? r.value : [])));
   const pages = keepEventPages(all);
