@@ -6,7 +6,7 @@ import { serviceClient } from "@/lib/supabase/server";
 
 const HOUR_MS = 60 * 60_000;
 /** A stay shorter than this (a layover, a drive through) does not count as a visit. */
-export const MIN_STAY_MS = HOUR_MS;
+export const MIN_STAY_MS = 5 * HOUR_MS;
 // The phone re-sends every 6 hours, so a longer silence means it was off and that time is unknown.
 const MAX_GAP_MS = 12 * HOUR_MS;
 
@@ -27,14 +27,16 @@ export const norm = (s: string) =>
 
 type Stay = { city: string | null; country: string; start: number; end: number };
 
-/** Runs of pings in the same place, each lasting until the next ping, capped where the phone went quiet. */
+/** Same-place runs of pings; the silence before a ping in another country is the flight, so it adds no time. */
 export function toStays(pings: Ping[], now: number): Stay[] {
   const sorted = [...pings].sort((a, b) => Date.parse(a.updatedAt) - Date.parse(b.updatedAt));
   const stays: Stay[] = [];
   sorted.forEach((p, i) => {
     const start = Date.parse(p.updatedAt);
-    const next = i + 1 < sorted.length ? Date.parse(sorted[i + 1].updatedAt) : now;
-    const end = start + Math.max(0, Math.min(next - start, MAX_GAP_MS));
+    const after = sorted[i + 1];
+    const crossesBorder = after !== undefined && norm(after.country) !== norm(p.country);
+    const next = after ? Date.parse(after.updatedAt) : now;
+    const end = crossesBorder ? start : start + Math.max(0, Math.min(next - start, MAX_GAP_MS));
     const city = p.private ? null : p.city;
     const last = stays.at(-1);
     if (last && last.city === city && norm(last.country) === norm(p.country) && last.end === start) last.end = end;

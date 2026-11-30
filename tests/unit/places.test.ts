@@ -30,38 +30,63 @@ describe("toStays", () => {
 });
 
 describe("buildPlaceStats", () => {
-  it("skips stays under an hour, like a layover", () => {
-    const stats = buildPlaceStats([ping(0, "Doha", "Qatar"), ping(0.5, "Tokyo", "Japan")], [], T0 + 30 * H);
-    expect(stats.countries.map((c) => c.country)).toEqual(["Japan"]);
-    expect(stats.cities.map((c) => c.city)).toEqual(["Tokyo"]);
+  it("leaves out a layover: one ping, then the flight to another country", () => {
+    const stats = buildPlaceStats(
+      [ping(0, "Toronto", "Canada"), ping(10, "Dublin", "Ireland"), ping(18, "Lisbon", "Portugal"), ping(24, "Lisbon", "Portugal")],
+      [],
+      T0 + 30 * H,
+    );
+    expect(stats.countries.map((c) => c.country)).toEqual(["Portugal"]);
+    expect(stats.cities.map((c) => [c.city, c.ms / H])).toEqual([["Lisbon", 12]]);
+  });
+
+  it("skips a stay under 5 hours in the same country", () => {
+    const stats = buildPlaceStats([ping(0, "Porto", "Portugal"), ping(4, "Lisbon", "Portugal")], [], T0 + 10 * H);
+    expect(stats.cities.map((c) => c.city)).toEqual(["Lisbon"]);
   });
 
   it("counts a private place's country but never its city", () => {
-    const stats = buildPlaceStats([ping(0, null, "United States", true), ping(5, "Lisbon", "Portugal")], [], T0 + 6 * H);
+    const stats = buildPlaceStats(
+      [ping(0, null, "United States", true), ping(6, null, "United States", true), ping(7, "Lisbon", "Portugal"), ping(13, "Lisbon", "Portugal")],
+      [],
+      T0 + 13 * H,
+    );
     expect(stats.countries.map((c) => c.country)).toEqual(["Portugal", "United States"]);
     expect(stats.cities.map((c) => c.city)).toEqual(["Lisbon"]);
   });
 
   it("adds listed past countries once, and ranks top cities by time", () => {
     const stats = buildPlaceStats(
-      [ping(0, "Lisbon", "Portugal"), ping(2, "Tartu", "Estonia"), ping(20, "Lisbon", "Portugal")],
-      [{ country: "Estonia", cities: ["Tallinn", "Tartu"] }, { country: "Japan" }],
-      T0 + 21 * H,
+      [
+        ping(0, "Tartu", "Estonia"),
+        ping(8, "Tallinn", "Estonia"),
+        ping(14, "Tallinn", "Estonia"),
+        ping(20, "Tartu", "Estonia"),
+      ],
+      [{ country: "Estonia", cities: ["Tartu", "Narva"] }, { country: "Japan" }],
+      T0 + 30 * H,
     );
-    expect(stats.countries.map((c) => c.country)).toEqual(["Estonia", "Japan", "Portugal"]);
+    expect(stats.countries.map((c) => c.country)).toEqual(["Estonia", "Japan"]);
     expect(topCities(stats).map((c) => [c.city, c.ms / H, c.stays])).toEqual([
-      ["Tartu", 12, 1],
-      ["Lisbon", 3, 2],
+      ["Tartu", 18, 2],
+      ["Tallinn", 12, 1],
     ]);
-    expect(stats.cities.find((c) => c.city === "Tallinn")?.ms).toBe(0);
+    expect(stats.cities.find((c) => c.city === "Narva")?.ms).toBe(0);
   });
 });
 
 describe("hasVisited", () => {
   const stats = buildPlaceStats(
-    [ping(0, "Lisbon", "Portugal"), ping(5, "São Paulo", "Brazil"), ping(9, null, "United States", true)],
+    [
+      ping(0, "Lisbon", "Portugal"),
+      ping(6, "Lisbon", "Portugal"),
+      ping(12, "São Paulo", "Brazil"),
+      ping(18, "São Paulo", "Brazil"),
+      ping(24, null, "United States", true),
+      ping(30, null, "United States", true),
+    ],
     [{ country: "The Netherlands" }],
-    T0 + 12 * H,
+    T0 + 36 * H,
   );
 
   it("finds a country by name or common nickname", () => {
