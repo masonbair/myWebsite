@@ -47,7 +47,7 @@ export function toStays(pings: Ping[], now: number): Stay[] {
 
 const iso = (ms: number) => new Date(ms).toISOString();
 
-/** Countries and cities from stays of an hour or more, plus Mason's listed past places; private places add only their country. */
+/** Countries and cities from stays of MIN_STAY_MS or more, plus Mason's listed past places; private places add only their country. */
 export function buildPlaceStats(pings: Ping[], past: PastPlace[], now: number): PlaceStats {
   const countries = new Map<string, CountryStat>();
   const cities = new Map<string, CityStat>();
