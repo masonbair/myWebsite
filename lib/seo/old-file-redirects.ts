@@ -23,7 +23,7 @@ export const renamedFiles: Record<string, string> = {
   "Mason_thinking_at_hackathon_horizontal.webp": "mason-bair-hackathon-laptop.webp",
   "MLH_hackcon_solo.webp": "mason-bair-mlh-hackcon.webp",
   "Mason_Bair_Resume_01_20_2026.pdf": "mason-bair-resume.pdf",
-  // Older résumés are still in search results, showing out-of-date facts.
+  // Older resumes are still in search results, showing out-of-date facts.
   "Mason-Bair-Resume-3.pdf": "mason-bair-resume.pdf",
   "old_Mason-Bair-Resume-3.pdf": "mason-bair-resume.pdf",
 };

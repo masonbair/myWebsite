@@ -109,7 +109,8 @@ export function Doodle() {
         ref={ref}
         data-doodle
         aria-hidden="true"
-        className={`absolute inset-0 z-30 size-full ${drawing ? "cursor-crosshair touch-none" : "pointer-events-none"}`}
+        // Runs past the board into the gap above About, so the empty space under the Draw button is drawable too.
+        className={`absolute inset-x-0 top-0 z-30 h-[calc(100%+7rem)] w-full md:h-[calc(100%+9rem)] ${drawing ? "cursor-crosshair touch-none" : "pointer-events-none"}`}
       />
       {/* In the page under the board, in a slot Board reserves, so the buttons never sit on a tile or shift the layout; z-40 keeps them above the drawing canvas. */}
       <div className="relative z-40 flex gap-2">

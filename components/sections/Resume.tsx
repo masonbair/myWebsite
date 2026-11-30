@@ -14,14 +14,14 @@ export function Resume() {
       <Tile core="bg-surface p-6 md:p-10 lg:p-14">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <h2 id="resume-title" className="text-4xl leading-none font-bold tracking-[-0.04em] text-ink md:text-5xl">
-            Résumé
+            Resume
           </h2>
           <a
             href={resumeHref}
             download
             className={`${stickerButton} self-start sm:self-auto`}
           >
-            Download résumé
+            Download resume
             <span className={buttonBubble}>
               <DownloadSimple weight="light" size={18} aria-hidden />
             </span>

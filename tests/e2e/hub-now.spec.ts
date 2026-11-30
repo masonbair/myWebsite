@@ -31,7 +31,9 @@ test.describe("now page", () => {
       await expect(page.getByRole("region", { name: "Last bake" }).getByText(name)).toBeVisible();
 
       await page.goto("/");
-      await expect(page.getByText(name, { exact: true })).toBeVisible();
+      // The bake shows as a tag on the "for fun" answer in About, not as its own tile.
+      await page.locator("label", { hasText: "What do you do for fun?" }).click();
+      await expect(page.getByText(`Latest bake: ${name}`, { exact: true })).toBeVisible();
     });
 
     test("a bad photo path is refused with a plain message", async ({ page }) => {

@@ -167,6 +167,17 @@ test.describe("doodle", () => {
     expect(await doodleInk(page)).toBe(true);
   });
 
+  test("the empty space under the Draw button takes ink too", async ({ page }) => {
+    await page.goto(fixtureUrl("full"));
+    const draw = page.getByRole("button", { name: "Draw on the board" });
+    await draw.click({ timeout: 15_000 });
+    await draw.scrollIntoViewIfNeeded();
+    const box = (await draw.boundingBox())!;
+    const y = box.y + box.height + 60;
+    const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.hasAttribute("data-doodle") ?? false, [box.x + 200, y]);
+    expect(hit).toBe(true);
+  });
+
   test("escape leaves draw mode and tiles click again", async ({ page }) => {
     await page.goto(fixtureUrl("full"));
     const draw = page.getByRole("button", { name: "Draw on the board" });

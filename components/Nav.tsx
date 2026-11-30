@@ -8,7 +8,7 @@ const links: NavLink[] = [
   { label: "Now", href: "/#" },
   { label: "About", href: "/#about" },
   { label: "Work", href: "/#projects" },
-  { label: "Résumé", href: "/#resume" },
+  { label: "Resume", href: "/#resume" },
   { label: "Coffee", href: "/coffee", highlight: true },
   { label: "GitHub", href: "https://github.com/masonbair", external: true },
   { label: "LinkedIn", href: "https://www.linkedin.com/in/masonbair/", external: true },

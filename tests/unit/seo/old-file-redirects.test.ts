@@ -11,7 +11,7 @@ describe("oldFileRedirects", () => {
     for (const from of Object.keys(renamedFiles)) expect(existsSync(`public/misc/${from}`), from).toBe(false);
   });
 
-  it("moves the old résumé that search results still show", () => {
+  it("moves the old resume that search results still show", () => {
     expect(oldFileRedirects()).toContainEqual({
       source: "/misc/Mason-Bair-Resume-3.pdf",
       destination: "/misc/mason-bair-resume.pdf",

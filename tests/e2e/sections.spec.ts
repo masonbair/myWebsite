@@ -10,7 +10,7 @@ test("anchors exist", async ({ page }) => {
 
 test("resume download works", async ({ page, request }) => {
   await page.goto("/");
-  const link = page.getByRole("link", { name: "Download résumé" });
+  const link = page.getByRole("link", { name: "Download resume" });
   await expect(link).toHaveAttribute("href", "/misc/mason-bair-resume.pdf");
   const res = await request.get((await link.getAttribute("href"))!);
   expect(res.status()).toBe(200);

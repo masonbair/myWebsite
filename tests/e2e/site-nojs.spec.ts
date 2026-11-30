@@ -13,7 +13,7 @@ const shownOpacity = (locator: Locator) =>
 
 test("home shows its headings and photo tile without JavaScript", async ({ page }) => {
   await page.goto("/");
-  for (const name of ["Hey, I am Mason!", "About me", "Work and experience", "Résumé", "Contact"]) {
+  for (const name of ["Hey, I am Mason!", "About me", "Work and experience", "Resume", "Contact"]) {
     const heading = page.getByRole("heading", { name, exact: true });
     await expect(heading).toBeVisible();
     await expect.poll(() => shownOpacity(heading)).toBe(1);

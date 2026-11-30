@@ -37,7 +37,7 @@ test.describe("dark", () => {
 test("mobile menu opens and closes", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "menu button only shows below 1024px");
   await page.goto("/");
-  const resume = page.getByRole("link", { name: "Résumé", exact: true });
+  const resume = page.getByRole("link", { name: "Resume", exact: true });
   await expect(resume).toBeHidden();
   await page.getByRole("button", { name: "Open menu" }).click();
   await expect(resume).toBeVisible();
