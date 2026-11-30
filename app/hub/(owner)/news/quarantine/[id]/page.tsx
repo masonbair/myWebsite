@@ -19,13 +19,14 @@ export default async function QuarantinePage({ params }: PageProps<"/hub/news/qu
   if (!UUID.test(id)) notFound();
   const client = await sessionClient();
   const [{ data }, { data: sources }] = await Promise.all([
-    client.from("news_issues").select("subject, from_address, received_at, raw_path, source_id").eq("id", id).eq("status", "quarantined").maybeSingle(),
+    client.from("news_issues").select("subject, from_address, received_at, raw_path, clean_text, source_id").eq("id", id).eq("status", "quarantined").maybeSingle(),
     client.from("news_sources").select("id, name").neq("id", "shared").order("name"),
   ]);
   if (!data) notFound();
 
   const email = await loadRawEmail(data.raw_path);
-  const text = email ? emailPlainText(email) : null;
+  const text = email ? emailPlainText(email) : data.clean_text || null;
+  const savedTextOnly = !email && text !== null;
 
   return (
     <main>
@@ -52,6 +53,12 @@ export default async function QuarantinePage({ params }: PageProps<"/hub/news/qu
         <h2 id="body" className="mb-3 text-sm font-semibold text-ink">
           Email text
         </h2>
+        {savedTextOnly && (
+          <p className="mb-3 text-sm text-mute">
+            {data.raw_path ? "The original email could not be loaded" : "The original email was not saved because file storage was paused"}, so
+            this is the text saved when it arrived.
+          </p>
+        )}
         {text === null ? (
           <p className="rounded-tile border-2 border-dashed border-line/40 px-5 py-4 text-sm text-mute">The raw email could not be loaded.</p>
         ) : text === "" ? (

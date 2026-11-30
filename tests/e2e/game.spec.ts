@@ -72,7 +72,61 @@ test("shared leaderboard shows and saves server scores", async ({ page }) => {
   await page.getByLabel("Your name").fill("Tester");
   await page.getByRole("button", { name: "Save score" }).click();
   await expect(list.getByText("Tester")).toBeVisible();
-  expect(posted).toEqual({ name: "Tester", score: 2 });
+  expect(posted).toEqual({ name: "Tester", score: 2, session: expect.any(String) });
+});
+
+test("a score is saved once, even after closing and reopening the leaderboard", async ({ page }) => {
+  const posted: unknown[] = [];
+  await page.route("**/api/leaderboard", (route) => {
+    if (route.request().method() === "POST") {
+      posted.push(route.request().postDataJSON());
+      return route.fulfill({ status: 201, json: { entries: [{ name: "Tester", score: 2 }] } });
+    }
+    return route.fulfill({ json: { entries: [] } });
+  });
+  await startGame(page);
+  await catchCircles(page, 2);
+  const pill = page.getByRole("button", { name: /^Score \d+, leaderboard$/ });
+  const save = page.getByRole("button", { name: "Save score" });
+  await pill.click();
+  await page.getByLabel("Your name").fill("Tester");
+  await save.click();
+  await expect(page.getByText("Saved Tester with 2 points.")).toBeVisible();
+  await save.click();
+  await expect(page.getByText("You already saved this score. Catch more circles to save again.")).toBeVisible();
+  await page.getByRole("button", { name: "Close leaderboard" }).click();
+  await pill.click();
+  await save.click();
+  await expect(page.getByText("You already saved this score. Catch more circles to save again.")).toBeVisible();
+  expect(posted).toEqual([{ name: "Tester", score: 2, session: expect.any(String) }]);
+});
+
+test("a higher score in the same visit updates the saved entry under the same name", async ({ page }) => {
+  const posted: { name: string; score: number; session: string }[] = [];
+  await page.route("**/api/leaderboard", (route) => {
+    if (route.request().method() === "POST") {
+      const body = route.request().postDataJSON();
+      posted.push(body);
+      return route.fulfill({ status: 201, json: { entries: [{ name: body.name, score: body.score }] } });
+    }
+    return route.fulfill({ json: { entries: [] } });
+  });
+  await startGame(page);
+  await catchCircles(page, 1);
+  await page.getByRole("button", { name: /^Score \d+, leaderboard$/ }).click();
+  await page.getByLabel("Your name").fill("Tester");
+  await page.getByRole("button", { name: "Save score" }).click();
+  await expect(page.getByText("Saved Tester with 1 points.")).toBeVisible();
+  await page.getByRole("button", { name: "Close leaderboard" }).click();
+  await catchCircles(page, 1);
+  await page.getByRole("button", { name: /^Score \d+, leaderboard$/ }).click();
+  await page.getByRole("button", { name: "Save score" }).click();
+  await expect(page.getByText("Updated Tester with 2 points.")).toBeVisible();
+  expect(posted.map((p) => [p.name, p.score])).toEqual([
+    ["Tester", 1],
+    ["Tester", 2],
+  ]);
+  expect(posted[0].session).toBe(posted[1].session);
 });
 
 test("rejected names show a plain message", async ({ page }) => {

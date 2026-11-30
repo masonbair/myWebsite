@@ -6,3 +6,4 @@ playwright-report
 docs
 supabase/.temp
 .env*
+packages

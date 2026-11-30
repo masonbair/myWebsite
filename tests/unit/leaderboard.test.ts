@@ -60,6 +60,17 @@ describe("local leaderboard", () => {
     expect(list.at(-1)!.score).toBe(111);
   });
 
+  it("replaces an earlier score from the same session", () => {
+    vi.stubGlobal("localStorage", fakeStorage());
+    saveScore("Tester", 2, "s1");
+    saveScore("Other", 4);
+    const { list } = saveScore("Tester", 6, "s1");
+    expect(list.map((e) => [e.name, e.score])).toEqual([
+      ["Tester", 6],
+      ["Other", 4],
+    ]);
+  });
+
   it("does not throw when saving is blocked", () => {
     vi.stubGlobal("localStorage", {
       getItem: () => null,

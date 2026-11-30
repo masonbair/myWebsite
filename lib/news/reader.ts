@@ -15,6 +15,8 @@ export type NewsOverview = {
   costPerIssue: number | null;
   cap: number;
   paused: boolean;
+  /** When the newest emailed issue arrived without its raw email saved (the blob store was down); null when it was saved. */
+  rawNotSavedAt: string | null;
   suggestedTopics: { topic: string; count: number }[];
 };
 
@@ -42,7 +44,7 @@ export async function readNewsOverview(client: SupabaseClient, now: Date, deps: 
     const q = client.from("news_issues").select(issueColumns).neq("status", "quarantined");
     return rows<IssueDbRow>((sourceId === null ? q.is("source_id", null) : q.eq("source_id", sourceId)).order("received_at", { ascending: false }).limit(PER_SOURCE));
   };
-  const [sources, quarantined, stories, costs, pausedMonth] = await Promise.all([
+  const [sources, quarantined, stories, newestEmailed, costs, pausedMonth] = await Promise.all([
     rows<{ id: string; name: string }>(client.from("news_sources").select("id, name")),
     rows<{ id: string; from_address: string; subject: string; received_at: string }>(
       client
@@ -53,6 +55,9 @@ export async function readNewsOverview(client: SupabaseClient, now: Date, deps: 
         .limit(100),
     ),
     rows<{ suggested_topic: string | null }>(client.from("news_stories").select("suggested_topic").not("suggested_topic", "is", null).limit(2000)),
+    rows<{ raw_path: string; received_at: string }>(
+      client.from("news_issues").select("raw_path, received_at").neq("status", "backfill").order("received_at", { ascending: false }).limit(1),
+    ),
     deps.costs ? deps.costs().catch(() => null) : Promise.resolve(null),
     deps.pausedMonth ? deps.pausedMonth().catch(() => null) : Promise.resolve(null),
   ]);
@@ -86,6 +91,7 @@ export async function readNewsOverview(client: SupabaseClient, now: Date, deps: 
     costPerIssue: costs?.perIssue ?? null,
     cap: capUsd(process.env),
     paused: pausedMonth === now.toISOString().slice(0, 7),
+    rawNotSavedAt: newestEmailed[0]?.raw_path === "" ? newestEmailed[0].received_at : null,
     suggestedTopics: [...counts].map(([topic, count]) => ({ topic, count })).sort((a, b) => b.count - a.count || a.topic.localeCompare(b.topic)).slice(0, 20),
   };
 }
