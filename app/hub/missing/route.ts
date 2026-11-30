@@ -12,6 +12,7 @@ const PAGE = `<!doctype html>
   :root { color-scheme: dark; --canvas: #15142a; --surface: #221f3b; --ink: #f3f2fb; --mute: #bdbad8; --accent-ink: #b9b6f2; --line: #e9e7fb; --shadow: #8783d1; }
 }
 body { margin: 0; padding: 4rem 1rem; background: var(--canvas); color: var(--ink); font-family: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif; }
+html::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: color-mix(in srgb, var(--ink) 9%, transparent); mask: url("/topo.svg") 50% 0 / max(100vw, 178vh) auto no-repeat; }
 main { max-width: 28rem; margin: 0 auto; padding: 2rem; border: 2.5px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: 5px 5px 0 var(--shadow); }
 h1 { margin: 0; font-size: 1.875rem; font-weight: 700; letter-spacing: -0.04em; }
 p { color: var(--mute); }

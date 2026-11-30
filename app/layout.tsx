@@ -9,9 +9,6 @@ import "./globals.css";
 const schibsted = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-schibsted" });
 const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains" });
 
-// Temporary: picks a background pattern from ?bg=a|b|c|d to compare; runs before paint since the layout cannot read search params.
-const bgSwitch = `{const b=new URLSearchParams(location.search).get("bg");if(/^[abcd]$/.test(b))document.documentElement.dataset.bg=b}`;
-
 const title = `Mason Bair | ${role.title} & Digital Nomad`;
 
 const description =
@@ -28,10 +25,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${schibsted.variable} ${jetbrains.variable}`} suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: bgSwitch }} />
-      </head>
+    <html lang="en" className={`${schibsted.variable} ${jetbrains.variable}`}>
       <body className="font-sans antialiased">
         <PublicOnly>
           <Nav />

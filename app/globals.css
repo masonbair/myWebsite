@@ -50,41 +50,18 @@ body {
   color: var(--color-ink);
 }
 
-/* Temporary background candidates from ?bg=a|b|c|d (see app/layout.tsx). The SVGs are masks, so the ink comes from tokens and flips in dark mode. */
-html[data-bg="a"] {
-  --bg-mask: url("/bg/grain.svg") 0 0 / 240px 240px repeat;
-  --bg-ink: color-mix(in srgb, var(--color-ink) 9%, transparent);
-}
-/* Light ink on a dark canvas reads as grime at the same strength, so the grain backs off in dark mode. */
-@media (prefers-color-scheme: dark) {
-  html[data-bg="a"] {
-    --bg-ink: color-mix(in srgb, var(--color-ink) 5%, transparent);
-  }
-}
-html[data-bg="b"] {
-  --bg-mask: url("/bg/topo.svg") 50% 0 / max(100vw, 178vh) auto no-repeat;
-  --bg-ink: color-mix(in srgb, var(--color-ink) 9%, transparent);
-}
-html[data-bg="c"] {
-  --bg-mask: url("/bg/routes.svg") 50% 0 / max(100vw, 178vh) auto no-repeat;
-  --bg-ink: color-mix(in srgb, var(--color-accent-ink) 22%, transparent);
-}
-html[data-bg="d"] {
-  --bg-mask: url("/bg/doodles.svg") 0 0 / 980px 760px repeat;
-  --bg-ink: color-mix(in srgb, var(--color-ink) 10%, transparent);
-}
-/* Fixed, so the nav plate below can paint the same pattern at the same spot and show no seam. */
-html[data-bg]::after,
-html[data-bg] [data-nav-plate]::after {
+/* Map contours behind every page. The SVG is a mask, so the ink comes from a token and flips in dark mode; fixed, so the nav plate can paint the same lines at the same spot and show no seam. */
+html::after,
+[data-nav-plate]::after {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -10;
   pointer-events: none;
-  background-color: var(--bg-ink);
-  mask: var(--bg-mask);
+  background-color: color-mix(in srgb, var(--color-ink) 9%, transparent);
+  mask: url("/topo.svg") 50% 0 / max(100vw, 178vh) auto no-repeat;
 }
-html[data-bg] [data-nav-plate]::after {
+[data-nav-plate]::after {
   position: absolute;
   z-index: auto;
 }
