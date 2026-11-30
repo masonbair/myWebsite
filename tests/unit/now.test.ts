@@ -94,6 +94,13 @@ describe("loadNow", () => {
     expect(await loadNow({ file: async () => file, rows: async () => ({ place: null, bake: null }) })).toEqual(file);
   });
 
+  it("counts countries from place history, with the file's number as a floor", async () => {
+    const rows = async () => null;
+    expect((await loadNow({ file: async () => ({ ...file, countriesVisited: 23 }), rows, countries: async () => 30 })).countriesVisited).toBe(30);
+    expect((await loadNow({ file: async () => ({ ...file, countriesVisited: 23 }), rows, countries: async () => 4 })).countriesVisited).toBe(23);
+    expect((await loadNow({ file: async () => ({ ...file, countriesVisited: 23 }), rows, countries: () => Promise.reject(new Error("x")) })).countriesVisited).toBe(23);
+  });
+
   it("returns content/now.json when no database is configured", async () => {
     vi.stubEnv("SUPABASE_URL", "");
     vi.stubEnv("NOW_FIXTURE", "");

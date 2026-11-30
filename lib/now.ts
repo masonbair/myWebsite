@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { isCollectorPhotoSrc } from "@/lib/collector-photos";
 import { hasDatabase, loadPlacedPhotos } from "@/lib/photos/placed";
 import { serviceClient } from "@/lib/supabase/server";
+import { loadPlaceStats } from "@/lib/places";
 
 /** city is null only for a private place: inside one, the phone sends region and country alone. */
 export type Place = { city: string | null; region: string; country: string; private: boolean; updatedAt: string };
@@ -133,14 +134,21 @@ async function databasePhotos(): Promise<Photo[]> {
   return (await loadPlacedPhotos()).slideshow;
 }
 
-type LoadNowDeps = { file?: () => Promise<NowData>; rows?: () => Promise<NowRows | null>; photos?: () => Promise<Photo[]> };
+type LoadNowDeps = {
+  file?: () => Promise<NowData>;
+  rows?: () => Promise<NowRows | null>;
+  photos?: () => Promise<Photo[]>;
+  countries?: () => Promise<number>;
+};
+
+const countryCount = async () => (await loadPlaceStats()).countries.length;
 
 /**
  * The board's now data: database rows first, then content/now.json for any field the database has none of or fails on.
  * The slideshow is the phone album's photos only; a file's photos are used only where there is no database (e2e fixtures).
  */
 export async function loadNow(deps: LoadNowDeps = {}): Promise<NowData> {
-  const [file, rows, phonePhotos] = await Promise.all([
+  const [file, rows, phonePhotos, countries] = await Promise.all([
     (deps.file ?? readNow)(),
     Promise.resolve()
       .then(deps.rows ?? databaseRows)
@@ -148,11 +156,16 @@ export async function loadNow(deps: LoadNowDeps = {}): Promise<NowData> {
     Promise.resolve()
       .then(deps.photos ?? databasePhotos)
       .catch((): Photo[] => []),
+    Promise.resolve()
+      .then(deps.countries ?? countryCount)
+      .catch(() => 0),
   ]);
   const dbPlace = rows?.place;
   const place: Place | null = dbPlace
     ? { city: dbPlace.city, region: dbPlace.region, country: dbPlace.country, private: dbPlace.private, updatedAt: dbPlace.updatedAt }
     : file.place;
   const photos = hasDatabase() ? phonePhotos : file.photos;
-  return { ...file, place, bake: rows?.bake ?? file.bake, photos };
+  // content/now.json's count stays a floor until every past country is listed in content/places.ts.
+  const countriesVisited = Math.max(file.countriesVisited, countries);
+  return { ...file, place, countriesVisited, bake: rows?.bake ?? file.bake, photos };
 }
