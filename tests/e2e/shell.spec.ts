@@ -50,6 +50,8 @@ test("mobile menu opens and closes", async ({ page }, testInfo) => {
 
 test("no em dashes", async ({ page }) => {
   await page.goto("/");
+  // Film titles come from Letterboxd as written ("Mockingjay – Part 1"), so that tile is left out.
+  await page.locator('[data-tile="films"]').evaluateAll((tiles) => tiles.forEach((t) => t.remove()));
   const text = await page.evaluate(
     () => document.body.innerText + document.title + (document.querySelector('meta[name="description"]')?.getAttribute("content") ?? ""),
   );

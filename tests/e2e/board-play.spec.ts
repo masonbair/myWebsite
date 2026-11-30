@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { boardRowGaps } from "./board-grid";
+import { pastPlaces } from "../../content/places";
 import { fixtureUrl } from "./fixture-servers";
+import full from "./fixtures/full.json";
 
 const ready = (page: Page) => expect(page.locator("html[data-board-motion=ready]")).toHaveCount(1, { timeout: 15_000 });
 const stamp = (page: Page) => page.locator("[data-stamp]");
@@ -15,7 +17,9 @@ test.describe("terminal tile", () => {
   test("answers whereami from what the board shows", async ({ page }) => {
     await page.goto(fixtureUrl("full"));
     await run(page, "whereami");
-    await expect(page.getByRole("log")).toContainText("Lisbon, Portugal. 22 countries so far.");
+    // The fixture's count is a floor under Mason's listed past countries, so a new country never breaks this test.
+    const countries = Math.max(full.countriesVisited, new Set(pastPlaces.map((p) => p.country)).size);
+    await expect(page.getByRole("log")).toContainText(`Lisbon, Portugal. ${countries} countries so far.`);
   });
 
   test("the field is 16px on phones so iOS never zooms on focus", async ({ page, isMobile }) => {

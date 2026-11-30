@@ -33,7 +33,7 @@ export function Board({ board }: { board: BoardData }) {
     hasLocation && {
       key: "location",
       span: hasPhotos ? "md:col-span-3 lg:col-span-3" : TALL,
-      node: <LocationTile place={now.place} countriesVisited={now.countriesVisited} />,
+      node: <LocationTile place={now.place} countriesVisited={now.countriesVisited} nearby={board.nearby} />,
     },
     hasPhotos && {
       key: "photo",

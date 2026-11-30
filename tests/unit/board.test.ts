@@ -20,7 +20,7 @@ describe("getBoard", () => {
   it("getBoard merges sources", async () => {
     vi.stubEnv("HUB_TIME_ZONE", "");
     const board = await getBoard({ readNow: async () => now, github: async () => github, trends: async () => trends, films: noFilms, zone: noZone });
-    expect(board).toEqual({ now, github, trends, films: [], sunOffsetMinutes: null });
+    expect(board).toEqual({ now, github, trends, films: [], nearby: [], sunOffsetMinutes: null });
   });
 
   it("getBoard survives github throwing", async () => {
@@ -33,7 +33,7 @@ describe("getBoard", () => {
       films: () => Promise.reject(new Error("feed down")),
       zone: async () => "Europe/Lisbon",
     });
-    expect(board).toEqual({ now, github: null, trends: null, films: [], sunOffsetMinutes: offsetMinutesAt("Europe/Lisbon", new Date()) });
+    expect(board).toEqual({ now, github: null, trends: null, films: [], nearby: [], sunOffsetMinutes: offsetMinutesAt("Europe/Lisbon", new Date()) });
   });
 
   it("getBoard survives the now source throwing", async () => {

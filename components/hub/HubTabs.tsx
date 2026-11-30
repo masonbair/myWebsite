@@ -13,6 +13,7 @@ const TABS = [
   { href: "/hub/now", label: "Now" },
   { href: "/hub/learn", label: "Learn" },
   { href: "/hub/news", label: "News" },
+  { href: "/hub/nearby", label: "Nearby" },
   { href: "/hub/timeline", label: "Timeline" },
   { href: "/hub/sessions", label: "Sessions" },
 ];
