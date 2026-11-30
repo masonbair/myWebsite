@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 
-/** Brings a tile in (fade-up, or swing-in on scroll); `index` sets its place in the 60ms stagger, `tile` names it for the board's effects. */
+/** Settles a home first-screen tile onto the board; `index` sets its place in the stagger, `tile` names it for the board's effects. */
 export function Reveal({
   index,
   tile,

@@ -3,8 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { ArrowLeft, ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
-import { Reveal } from "@/components/board/Reveal";
-import { Prompt, Tile } from "@/components/board/Tile";
+import { Tile } from "@/components/board/Tile";
 import { focusRing, tag } from "@/components/ui/sticker";
 import { JsonLd } from "@/components/JsonLd";
 import { MoveBadge, TonePill, TrendsFooter } from "@/components/trends/TrendList";
@@ -65,7 +64,7 @@ export default async function SubjectPage({ params }: Props) {
 
       <Link
         href="/trends"
-        className={`group inline-flex items-center gap-2 rounded-full border-2 border-line bg-surface py-1.5 pr-4 pl-3 text-sm font-semibold text-ink shadow-sticker-sm ${focusRing}`}
+        className={`group inline-flex items-center gap-2 rounded-md border-2 border-line bg-surface py-1.5 pr-4 pl-3 text-sm font-semibold text-ink shadow-sticker-sm ${focusRing}`}
       >
         <ArrowLeft weight="light" size={16} aria-hidden className="transition-transform duration-300 ease-spring group-hover:-translate-x-0.5" />
         All trends
@@ -74,8 +73,7 @@ export default async function SubjectPage({ params }: Props) {
       <div className="mt-5 grid gap-4 md:gap-5 lg:grid-cols-12">
         <div className="lg:col-span-4">
           <Tile tilt="left" core="flex h-full flex-col bg-surface p-7 md:p-10">
-            <Prompt className="text-accent-ink">cd ./that-page</Prompt>
-            <span className={`${tag} mt-2 self-start border-line bg-tea text-[11px] text-night`}>{subject.kind === "topic" ? "Topic" : "Company"}</span>
+            <span className={`${tag} self-start border-line bg-tea text-[11px] text-night`}>{subject.kind === "topic" ? "Topic" : "Company"}</span>
             <h1 className="mt-3 text-4xl leading-[0.95] font-bold tracking-[-0.04em] break-words text-ink md:text-5xl">
               {subject.label}
             </h1>
@@ -107,7 +105,7 @@ export default async function SubjectPage({ params }: Props) {
           </section>
         </div>
 
-        <Reveal index={2} className="lg:col-span-7">
+        <div className="lg:col-span-7">
           <section aria-labelledby="tone-title" className="h-full">
             <Tile core="bg-surface p-7 md:p-10">
               <h2 id="tone-title" className="text-3xl leading-none font-bold tracking-[-0.04em] text-ink">
@@ -117,9 +115,9 @@ export default async function SubjectPage({ params }: Props) {
               <ToneChart weeks={weeks} />
             </Tile>
           </section>
-        </Reveal>
+        </div>
 
-        <Reveal index={3} className="lg:col-span-5">
+        <div className="lg:col-span-5">
           <section aria-labelledby="coverage-title" className="h-full">
             <Tile tilt="right" core="h-full bg-tea p-7 text-night md:p-10">
               <h2 id="coverage-title" className="text-3xl leading-none font-bold tracking-[-0.04em]">
@@ -133,7 +131,7 @@ export default async function SubjectPage({ params }: Props) {
                         href={c.publicUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="group inline-flex items-center gap-1.5 rounded-full border-2 border-line bg-surface py-1 pr-3 pl-3.5 text-sm font-semibold text-ink shadow-sticker-sm outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-night"
+                        className="group inline-flex items-center gap-1.5 rounded-sm border-2 border-line bg-surface py-1 pr-3 pl-3.5 text-sm font-semibold text-ink shadow-sticker-sm outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-night"
                       >
                         {`${c.sourceName}, ${shortDate(c.day)}`}
                         <ArrowUpRight
@@ -151,7 +149,7 @@ export default async function SubjectPage({ params }: Props) {
               )}
             </Tile>
           </section>
-        </Reveal>
+        </div>
       </div>
 
       <TrendsFooter />

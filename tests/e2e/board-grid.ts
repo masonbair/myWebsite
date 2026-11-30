@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 /** How many row lines of the wide board grid are not covered edge to edge by tiles (holes); 0 means no holes. */
 export function boardRowGaps(page: Page): Promise<number> {
   return page.locator("[data-board-grid]").evaluate((grid) => {
-    // Layout boxes, not getBoundingClientRect: tiles swinging in on scroll are transformed mid-animation.
+    // Layout boxes, not getBoundingClientRect: first-screen tiles are transformed while they settle in.
     const box = (el: HTMLElement) => ({ top: el.offsetTop, bottom: el.offsetTop + el.offsetHeight, width: el.offsetWidth });
     const g = box(grid as HTMLElement);
     const gap = parseFloat(getComputedStyle(grid).columnGap);

@@ -12,7 +12,6 @@
   --color-tea: #d1abad;
   /* Sticker outlines; light in dark mode so tiles still read as cut-outs. */
   --color-line: #1f1d33;
-  --color-dot: rgb(31 29 51 / 0.12);
   /* Fixed in both modes: text on photos and on the accent, rose and tea stickers. */
   --color-snow: #f7f6fd;
   --color-night: #1f1d33;
@@ -21,13 +20,13 @@
   --shadow-tile-lift: 9px 9px 0 var(--color-night);
   --shadow-sticker-sm: 3px 3px 0 var(--color-night);
   --shadow-cta: 4px 4px 0 var(--color-accent);
-  --radius-tile: 18px;
+  --radius-tile: 10px;
 
   --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @theme inline {
-  --font-sans: var(--font-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 }
 
@@ -40,7 +39,6 @@
     --color-mute: #bdbad8;
     --color-accent-ink: #b9b6f2;
     --color-line: #e9e7fb;
-    --color-dot: rgb(233 231 251 / 0.08);
     --shadow-tile: 5px 5px 0 var(--color-accent);
     --shadow-tile-lift: 9px 9px 0 var(--color-accent);
     --shadow-sticker-sm: 3px 3px 0 var(--color-accent);
@@ -49,9 +47,23 @@
 
 body {
   background-color: var(--color-canvas);
-  background-image: radial-gradient(var(--color-dot) 1.2px, transparent 1.3px);
-  background-size: 18px 18px;
   color: var(--color-ink);
+}
+
+/* Map contours behind every page. The SVG is a mask, so the ink comes from a token and flips in dark mode; fixed, so the nav plate can paint the same lines at the same spot and show no seam. */
+html::after,
+[data-nav-plate]::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  pointer-events: none;
+  background-color: color-mix(in srgb, var(--color-ink) 9%, transparent);
+  mask: url("/topo.svg") 50% 0 / max(100vw, 178vh) auto no-repeat;
+}
+[data-nav-plate]::after {
+  position: absolute;
+  z-index: auto;
 }
 
 /* Registered so the time-of-day tint can fade between phases. */
@@ -104,11 +116,6 @@ html[data-sun]::before {
     var(--color-canvas);
 }
 
-/* The board's dot canvas draws these same dots while it runs; see components/board/motion/DotField.tsx. */
-html[data-dots] body {
-  background-image: none;
-}
-
 /* A pressed tile is held up off the board, so its shadow grows. */
 /* Flat 2D only: a 3D turn on a rounded, clipped tile leaves seams at its corners. The tilt uses the separate `rotate` property, so both apply. */
 html[data-lean] :is([data-board-grid], [data-coffee-grid]) [data-tile] .shadow-tile {
@@ -159,11 +166,10 @@ html[data-lean] :is([data-board-grid], [data-coffee-grid]) [data-tile] .shadow-t
   }
 }
 
-/* Pure CSS so below-the-fold tiles rise in at first paint, with or without JavaScript. */
-@keyframes fade-up {
+/* Transform only, so the home board's first-screen tiles are never see-through at first paint. */
+@keyframes settle {
   from {
-    opacity: 0;
-    transform: translateY(24px);
+    transform: translateY(14px) rotate(-1.5deg);
   }
 }
 
@@ -173,8 +179,8 @@ html[data-lean] :is([data-board-grid], [data-coffee-grid]) [data-tile] .shadow-t
   }
 
   .reveal {
-    animation: fade-up 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
-    animation-delay: calc(var(--i) * 60ms);
+    animation: settle 500ms var(--ease-spring) both;
+    animation-delay: calc(var(--i) * 70ms);
   }
 
   /* Plays only once the board's effects load, so the stamp paints at rest first. */
@@ -189,34 +195,6 @@ html[data-lean] :is([data-board-grid], [data-coffee-grid]) [data-tile] .shadow-t
     border-radius: 9999px;
     pointer-events: none;
     animation: ink-spread 750ms ease-out both;
-  }
-
-  /* Tied to scroll position, so a tile already in view at load is already at rest. */
-  @supports (animation-timeline: view()) {
-    [data-board-grid] > .reveal,
-    [data-coffee-grid] > .reveal {
-      transform-origin: top left;
-      animation: swing-in linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 70%;
-    }
-
-    /* Coffee tiles are tall and full of reading text, so they swing without fading: their words are never see-through. */
-    [data-coffee-grid] > .reveal {
-      animation-name: swing-in-solid;
-    }
-  }
-}
-
-@keyframes swing-in-solid {
-  from {
-    transform: translateY(32px) rotate(-4deg);
-  }
-  80% {
-    transform: translateY(0) rotate(1deg);
-  }
-  to {
-    transform: none;
   }
 }
 
@@ -255,18 +233,3 @@ html[data-lean] :is([data-board-grid], [data-coffee-grid]) [data-tile] .shadow-t
   }
 }
 
-/* A sticker pressed onto the board: swings down from one corner, overshoots a little, settles. */
-@keyframes swing-in {
-  from {
-    opacity: 0;
-    transform: translateY(32px) rotate(-6deg);
-  }
-  80% {
-    opacity: 1;
-    transform: translateY(0) rotate(1.5deg);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ArrowRight, MapPin } from "@phosphor-icons/react/dist/ssr";
 import { JsonLd } from "@/components/JsonLd";
-import { Prompt, Tile } from "@/components/board/Tile";
+import { Tile } from "@/components/board/Tile";
 import { buttonBubble, focusRingOnColor, stickerButtonShape, tag } from "@/components/ui/sticker";
 import { siteUrl } from "@/content/site";
 import { PERSON_ID } from "@/lib/jsonld";
@@ -54,8 +54,7 @@ export default async function PlacesPage({ searchParams }: PageProps<"/places">)
       <div className="grid gap-4 md:gap-5 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <Tile core="flex h-full flex-col bg-surface p-7 md:p-12">
-            <Prompt className="text-accent-ink">ls ~/passport</Prompt>
-            <h1 className="mt-2 max-w-[16ch] text-5xl leading-[0.95] font-bold tracking-[-0.04em] text-ink md:text-6xl">{TITLE}</h1>
+            <h1 className="max-w-[16ch] text-5xl leading-[0.95] font-bold tracking-[-0.04em] text-ink md:text-6xl">{TITLE}</h1>
             <p className="mt-6 max-w-[52ch] text-lg leading-relaxed text-mute">
               My phone logs the city I am in. A place counts once I have stayed there 5 hours or more, so layovers do not. Places from before the phone are added by hand.
             </p>
@@ -88,7 +87,7 @@ export default async function PlacesPage({ searchParams }: PageProps<"/places">)
                   maxLength={100}
                   placeholder="Lisbon, or Japan"
                   autoComplete="off"
-                  className={`h-12 min-w-0 flex-1 rounded-xl border-2 border-night bg-surface px-4 text-base text-ink placeholder:text-mute ${focusRingOnColor}`}
+                  className={`h-12 min-w-0 flex-1 rounded-md border-2 border-night bg-surface px-4 text-base text-ink placeholder:text-mute ${focusRingOnColor}`}
                 />
                 <button type="submit" className={`${stickerButtonShape} justify-between border-night bg-surface text-ink ${focusRingOnColor}`}>
                   Ask

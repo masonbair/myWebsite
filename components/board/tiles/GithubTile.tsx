@@ -1,7 +1,7 @@
 import { ArrowUpRight, GithubLogo } from "@phosphor-icons/react/dist/ssr";
 import type { GithubActivity } from "@/lib/github";
 import { tag } from "@/components/ui/sticker";
-import { Prompt, Tile } from "../Tile";
+import { Tile } from "../Tile";
 
 const PROFILE = "https://github.com/masonbair";
 const focusRing = "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-accent-ink";
@@ -25,20 +25,20 @@ export function GithubTile({ github }: { github: GithubActivity | null }) {
   if (!github) {
     return (
       <Tile core="flex flex-col justify-between gap-8 bg-surface p-6">
-        <div>
-          <Prompt className="text-mute">git log --me</Prompt>
-          <GithubLogo weight="light" size={28} className="mt-2 text-ink" aria-hidden />
-        </div>
+        <GithubLogo weight="light" size={28} className="text-ink" aria-hidden />
         <a
           href={PROFILE}
           target="_blank"
           rel="noopener noreferrer"
-          className={`group inline-flex w-fit items-center gap-3 rounded-full border-2 border-line bg-surface py-1.5 pr-1.5 pl-5 text-base font-semibold text-ink transition-transform duration-300 ease-spring active:scale-[0.98] ${focusRing}`}
+          className={`group inline-flex w-fit items-center gap-2 rounded-md border-2 border-line bg-surface px-4 py-2 text-base font-semibold text-ink transition-transform duration-300 ease-spring active:scale-[0.98] ${focusRing}`}
         >
           See what I am building
-          <span className="flex size-8 items-center justify-center rounded-full bg-accent text-night transition-transform duration-300 ease-spring group-hover:translate-x-0.5 group-hover:-translate-y-px">
-            <ArrowUpRight weight="light" size={16} aria-hidden />
-          </span>
+          <ArrowUpRight
+            weight="bold"
+            size={16}
+            aria-hidden
+            className="transition-transform duration-300 ease-spring group-hover:translate-x-0.5 group-hover:-translate-y-px motion-reduce:transition-none"
+          />
         </a>
       </Tile>
     );
@@ -48,10 +48,9 @@ export function GithubTile({ github }: { github: GithubActivity | null }) {
   return (
     <Tile core="flex flex-col justify-between gap-5 bg-surface p-6">
       <div>
-        <Prompt className="text-mute">git log --me</Prompt>
-        <div className="mt-2 flex items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-2">
           <span className={`${tag} text-[11px] border-line bg-surface text-ink`}>GitHub</span>
-          <a href={PROFILE} target="_blank" rel="noopener noreferrer" aria-label="masonbair on GitHub" className={`rounded-full font-bold text-ink ${focusRing}`}>
+          <a href={PROFILE} target="_blank" rel="noopener noreferrer" aria-label="masonbair on GitHub" className={`rounded-sm font-bold text-ink ${focusRing}`}>
             masonbair
           </a>
         </div>
@@ -77,7 +76,7 @@ export function GithubTile({ github }: { github: GithubActivity | null }) {
                 href={r.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`group flex items-center justify-between gap-2 rounded-full text-sm font-medium text-ink ${focusRing}`}
+                className={`group flex items-center justify-between gap-2 rounded-sm text-sm font-medium text-ink ${focusRing}`}
               >
                 <span className="truncate">{r.name}</span>
                 <ArrowUpRight

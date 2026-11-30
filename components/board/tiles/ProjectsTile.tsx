@@ -15,7 +15,7 @@ export function ProjectsTile({ repos }: { repos: LiveRepo[] }) {
               href={r.homepage}
               target="_blank"
               rel="noopener noreferrer"
-              className="group relative flex h-full items-center justify-between gap-4 rounded-xl border-2 border-line bg-surface p-4 shadow-sticker-sm focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-night"
+              className="group relative flex h-full items-center justify-between gap-4 rounded-md border-2 border-line bg-surface p-4 shadow-sticker-sm focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-night"
             >
               <span
                 aria-hidden
@@ -25,9 +25,12 @@ export function ProjectsTile({ repos }: { repos: LiveRepo[] }) {
                 <span className="block truncate text-lg font-semibold tracking-tight text-ink">{r.name}</span>
                 {r.description && <span className="mt-1 line-clamp-2 block text-sm text-mute">{r.description}</span>}
               </span>
-              <span className="relative flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-line bg-accent text-night transition-transform duration-300 ease-spring group-hover:translate-x-0.5 group-hover:-translate-y-px">
-                <ArrowUpRight weight="light" size={16} aria-hidden />
-              </span>
+              <ArrowUpRight
+                weight="bold"
+                size={18}
+                aria-hidden
+                className="relative shrink-0 text-ink transition-transform duration-300 ease-spring group-hover:translate-x-0.5 group-hover:-translate-y-px motion-reduce:transition-none"
+              />
             </a>
           </li>
         ))}

@@ -14,7 +14,7 @@ import { TerminalTile } from "./tiles/TerminalTile";
 
 const TALL = "md:col-span-3 md:row-span-2 lg:col-span-3 lg:row-span-2";
 const HALF = "md:col-span-6 md:row-span-2 lg:col-span-6 lg:row-span-2";
-// These fill the first screen, so they paint at once: a fade-in there blanks Lighthouse's filmstrip and raises Speed Index.
+// Only these settle in, and by transform alone: a fade on the first screen blanks Lighthouse's filmstrip. The rest just sit there.
 const FIRST_SCREEN = new Set(["hello", "location", "photo", "github"]);
 
 // Spans are picked from which tiles exist so every grid row is filled; dense flow alone leaves holes.
@@ -78,13 +78,13 @@ export function Board({ board }: { board: BoardData }) {
       >
         {tiles.map((t, i) =>
           FIRST_SCREEN.has(t.key) ? (
-            <div key={t.key} data-tile={t.key} className={t.span}>
-              {t.node}
-            </div>
-          ) : (
             <Reveal key={t.key} tile={t.key} index={i} className={t.span}>
               {t.node}
             </Reveal>
+          ) : (
+            <div key={t.key} data-tile={t.key} className={t.span}>
+              {t.node}
+            </div>
           ),
         )}
       </div>
