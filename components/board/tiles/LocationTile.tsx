@@ -1,18 +1,24 @@
 import { formatLocation } from "@/lib/location";
 import type { Place } from "@/lib/now";
 import { timeAgo } from "@/lib/time";
-import { tag } from "@/components/ui/sticker";
+import Link from "next/link";
+import { focusRingOnColor, tag } from "@/components/ui/sticker";
 import { Prompt, Tile } from "../Tile";
 
 function CountryStamp({ count }: { count: number }) {
   return (
-    <p data-stamp className="relative grid size-24 shrink-0 -rotate-[10deg] place-items-center rounded-full border-[3px] border-dashed border-night text-center text-[13px] leading-tight font-bold">
+    <Link
+      href="/places"
+      aria-label={`${count} ${count === 1 ? "country" : "countries"}: see the places I have been`}
+      data-stamp
+      className={`relative grid size-24 shrink-0 -rotate-[10deg] place-items-center rounded-full border-[3px] border-dashed border-night text-center text-[13px] leading-tight font-bold transition-transform duration-300 ease-spring hover:-rotate-[4deg] motion-reduce:transition-none ${focusRingOnColor}`}
+    >
       <span>
         <span className="font-mono text-3xl leading-none">{count}</span>
         <br />
         {count === 1 ? "country" : "countries"}
       </span>
-    </p>
+    </Link>
   );
 }
 
