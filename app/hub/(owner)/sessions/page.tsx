@@ -1,5 +1,6 @@
 import { GitBranch } from "@phosphor-icons/react/dist/ssr";
 import { AutoRefresh } from "@/components/hub/AutoRefresh";
+import { ClearSessionButton } from "@/components/hub/ClearSessionButton";
 import { panel } from "@/components/hub/styles";
 import { tag } from "@/components/ui/sticker";
 import { requireOwner } from "@/lib/auth/require-owner";
@@ -19,7 +20,7 @@ export default async function SessionsPage() {
       <AutoRefresh seconds={30} />
       <h1 className="text-3xl font-semibold tracking-tight">Sessions</h1>
       <p className="mt-2 max-w-[60ch] text-mute">
-        Claude Code sessions on the laptop that finished something big or are waiting on you. Small fixes and follow-up suggestions stay off this list.
+        Claude Code sessions on the laptop that finished something big or are waiting on you. Small fixes and follow-up suggestions stay off this list. Clear one when you have seen it; it comes back when that session finishes again.
       </p>
       <div className="mt-8">
         {!sessions ? (
@@ -28,9 +29,12 @@ export default async function SessionsPage() {
           <p className="text-sm text-mute">Nothing needs you. Sessions show up here when they finish big work or get stuck on a decision.</p>
         ) : (
           <>
-            <p className="mb-4 px-1 text-sm font-semibold text-ink" aria-live="polite">
-              {waiting === 0 ? "Nothing waiting on you" : `${waiting} waiting on you`}
-            </p>
+            <div className="mb-4 flex items-center justify-between gap-3 px-1">
+              <p className="text-sm font-semibold text-ink" aria-live="polite">
+                {waiting === 0 ? "Nothing waiting on you" : `${waiting} waiting on you`}
+              </p>
+              <ClearSessionButton id={null} label="Clear all sessions" />
+            </div>
             <ul className="flex flex-col gap-3">
               {sessions.map((s) => (
                 <Session key={s.sessionId} session={s} />
@@ -56,12 +60,17 @@ function Session({ session }: { session: SessionRow }) {
         </time>
       </div>
       <p className="mt-2 max-w-[70ch] text-[15px] leading-relaxed text-pretty text-ink">{session.line}</p>
-      {session.branch && (
-        <p className="mt-2 inline-flex items-center gap-1 text-xs text-mute">
-          <GitBranch size={14} aria-hidden />
-          {session.branch}
-        </p>
-      )}
+      <div className="mt-2 flex items-end justify-between gap-3">
+        {session.branch ? (
+          <p className="inline-flex items-center gap-1 text-xs text-mute">
+            <GitBranch size={14} aria-hidden />
+            {session.branch}
+          </p>
+        ) : (
+          <span />
+        )}
+        <ClearSessionButton id={session.sessionId} label={`Clear ${session.project}: ${session.line}`} />
+      </div>
     </li>
   );
 }

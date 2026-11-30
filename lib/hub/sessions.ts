@@ -4,6 +4,7 @@ import { transformJSONSchema } from "@anthropic-ai/sdk/lib/transform-json-schema
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { PRICES, recordUsage, type ClaudeUsage, type ModelId } from "@/lib/ai/claude";
+import type { Message } from "./notify";
 
 export const JUDGE_MODEL: ModelId = "claude-haiku-5-5";
 export const MAX_PROMPT_CHARS = 600;
@@ -13,6 +14,7 @@ export const MAX_LINE = 120;
 export const MAX_CALL_USD = 0.000225;
 const DEFAULT_CAP_USD = 3;
 const REQUEST_OPTIONS = { timeout: 20_000, maxRetries: 1 } as const;
+export const SESSIONS_URL = "https://masonbair.com/hub/sessions";
 
 export type SessionState = "needs_you" | "done" | "cleared";
 
@@ -26,7 +28,7 @@ export type SessionRow = {
   updatedAt: string;
 };
 
-const sessionId = z.string().regex(/^[A-Za-z0-9-]{1,100}$/);
+export const sessionId = z.string().regex(/^[A-Za-z0-9-]{1,100}$/);
 const project = z.string().trim().min(1).max(80);
 const branch = z.string().trim().min(1).max(200).nullish();
 
@@ -128,16 +130,44 @@ export function sessionCapUsd(env: Record<string, string | undefined>): number {
   return Number(raw);
 }
 
+type QueuedRow = { sessionId: string; project: string; branch: string | null; state: "needs_you" | "done"; line: string };
+
 export type SessionStore = {
-  queue(row: { sessionId: string; project: string; branch: string | null; state: "needs_you" | "done"; line: string }): Promise<void>;
+  /** Saves the row; true when the session was not already on the page (new, cleared or closed), so it just landed. */
+  queue(row: QueuedRow): Promise<boolean>;
   clear(sessionId: string): Promise<void>;
   end(sessionId: string): Promise<void>;
   callsThisMonth(now: Date): Promise<number>;
   recordCall(charge: { model: ModelId; usage: ClaudeUsage; purpose: string }): Promise<void>;
 };
 
-export type ReportDeps = { store: SessionStore; anthropic: Anthropic | null; capUsd: number; now: () => Date };
-export type ReportResult = { queued: boolean; skipped?: "no-key" | "capped" | "unreadable" };
+export type ReportDeps = {
+  store: SessionStore;
+  anthropic: Anthropic | null;
+  capUsd: number;
+  now: () => Date;
+  /** Sends a phone push; null when NTFY_TOPIC is not set. */
+  push: ((msg: Message) => Promise<void>) | null;
+};
+export type ReportResult = { queued: boolean; pushed?: boolean; skipped?: "no-key" | "capped" | "unreadable" };
+
+/** The phone push for a session that just landed in the queue. */
+export function pushMessage(row: QueuedRow): Message {
+  return { title: `${row.project}: ${row.state === "needs_you" ? "needs you" : "done"}`, message: row.line, clickUrl: SESSIONS_URL };
+}
+
+// Only a session that newly lands pushes, so a later turn that updates a queued row never pings the phone twice.
+async function queueAndPush(deps: ReportDeps, row: QueuedRow): Promise<ReportResult> {
+  const landed = await deps.store.queue(row);
+  if (!landed || !deps.push) return { queued: true, pushed: false };
+  try {
+    await deps.push(pushMessage(row));
+    return { queued: true, pushed: true };
+  } catch (e) {
+    console.error(`session ${row.sessionId}: push failed`, e instanceof Error ? e.message : e);
+    return { queued: true, pushed: false };
+  }
+}
 
 /** Applies one hook report: queues, clears or ends the session's row, asking Haiku only for a finished turn. */
 export async function handleReport(deps: ReportDeps, report: SessionReport): Promise<ReportResult> {
@@ -151,14 +181,13 @@ export async function handleReport(deps: ReportDeps, report: SessionReport): Pro
       return { queued: false };
     case "failed": {
       const why = report.error?.trim();
-      await store.queue({
+      return queueAndPush(deps, {
         sessionId: report.sessionId,
         project: report.project,
         branch: report.branch ?? null,
         state: "needs_you",
         line: clip(`Stopped on an error${why ? `: ${why}` : ""}.`, MAX_LINE),
       });
-      return { queued: true };
     }
     case "stop": {
       if (!deps.anthropic) return { queued: false, skipped: "no-key" };
@@ -167,14 +196,13 @@ export async function handleReport(deps: ReportDeps, report: SessionReport): Pro
       await store.recordCall({ model, usage, purpose: `session ${report.sessionId}` });
       if (!verdict) return { queued: false, skipped: "unreadable" };
       if (!verdict.queue) return { queued: false };
-      await store.queue({
+      return queueAndPush(deps, {
         sessionId: report.sessionId,
         project: report.project,
         branch: report.branch ?? null,
         state: verdict.state,
         line: verdict.line,
       });
-      return { queued: true };
     }
   }
 }
@@ -193,6 +221,9 @@ type DbRow = {
 export function supabaseSessionStore(client: SupabaseClient): SessionStore {
   return {
     async queue(row) {
+      const before = await client.from("claude_sessions").select("state, ended_at").eq("session_id", row.sessionId).maybeSingle();
+      if (before.error) throw before.error;
+      const prior = before.data as Pick<DbRow, "state" | "ended_at"> | null;
       const { error } = await client.from("claude_sessions").upsert({
         session_id: row.sessionId,
         project: row.project,
@@ -203,14 +234,10 @@ export function supabaseSessionStore(client: SupabaseClient): SessionStore {
         updated_at: new Date().toISOString(),
       });
       if (error) throw error;
+      return !prior || prior.state === "cleared" || prior.ended_at !== null;
     },
     async clear(id) {
-      const { error } = await client
-        .from("claude_sessions")
-        .update({ state: "cleared", updated_at: new Date().toISOString() })
-        .eq("session_id", id)
-        .neq("state", "cleared");
-      if (error) throw error;
+      await clearSessions(client, id);
     },
     async end(id) {
       const { error } = await client.from("claude_sessions").update({ ended_at: new Date().toISOString() }).eq("session_id", id).is("ended_at", null);
@@ -226,6 +253,14 @@ export function supabaseSessionStore(client: SupabaseClient): SessionStore {
       await recordUsage(client, { feature: "sessions", model: charge.model, itemId: null, purpose: charge.purpose, usage: charge.usage });
     },
   };
+}
+
+/** Takes one session (or every session when id is null) off the page; its next finished turn queues it again. */
+export async function clearSessions(client: SupabaseClient, id: string | null): Promise<void> {
+  let query = client.from("claude_sessions").update({ state: "cleared", updated_at: new Date().toISOString() }).neq("state", "cleared");
+  if (id !== null) query = query.eq("session_id", id);
+  const { error } = await query;
+  if (error) throw error;
 }
 
 const DAY_MS = 86_400_000;

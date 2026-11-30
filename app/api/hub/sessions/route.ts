@@ -1,5 +1,6 @@
 import { anthropicClient } from "@/lib/ai/claude";
 import { authorizedBody, fail, json } from "@/lib/hub/memo";
+import { notify } from "@/lib/hub/notify";
 import { handleReport, sessionCapUsd, sessionReport, supabaseSessionStore } from "@/lib/hub/sessions";
 import { serviceClient } from "@/lib/supabase/server";
 
@@ -15,6 +16,7 @@ export async function POST(request: Request): Promise<Response> {
   }
   const parsed = sessionReport.safeParse(body);
   if (!parsed.success) return fail(400, "bad_request", parsed.error.issues[0]?.message ?? "bad report");
+  const topic = process.env.NTFY_TOPIC;
   try {
     const result = await handleReport(
       {
@@ -22,6 +24,7 @@ export async function POST(request: Request): Promise<Response> {
         anthropic: anthropicClient("sessions"),
         capUsd: sessionCapUsd(process.env),
         now: () => new Date(),
+        push: topic ? (msg) => notify(topic, msg) : null,
       },
       parsed.data,
     );

@@ -42,6 +42,31 @@ test("a big turn reaches the Sessions page, a small one does not, and a reply cl
   await expect(row).toHaveCount(before - 1);
 });
 
+test("Clear takes one session off, Clear all takes the rest, and a new finish brings one back", async ({ page, context }) => {
+  const transcript = join(dir, "clear.jsonl");
+  writeFileSync(transcript, `${JSON.stringify({ type: "user", message: { content: "build it STUB-QUEUE" } })}\n`);
+  const ids = [`e2e-${randomUUID()}`, `e2e-${randomUUID()}`];
+  const finish = (id: string) =>
+    hook({ hook_event_name: "Stop", session_id: id, cwd: process.cwd(), transcript_path: transcript, last_assistant_message: "Built it. Merge?" });
+  ids.forEach(finish);
+
+  await signInAs(context, await seededOwner());
+  await page.goto("/hub/sessions");
+  const rows = page.getByRole("listitem").filter({ hasText: "Session queue built; needs your OK to merge." });
+  await expect(rows.first()).toBeVisible();
+  const before = await rows.count();
+
+  await rows.first().getByRole("button", { name: /^Clear / }).click();
+  await expect(rows).toHaveCount(before - 1);
+
+  await page.getByRole("button", { name: "Clear all sessions" }).click();
+  await expect(page.getByText("Nothing needs you.")).toBeVisible();
+
+  finish(ids[0]);
+  await page.reload();
+  await expect(rows).toHaveCount(1);
+});
+
 test("signed out, /hub/sessions goes to the login page", async ({ page }) => {
   await page.goto("/hub/sessions");
   await expect(page).toHaveURL(/\/hub\/login/);

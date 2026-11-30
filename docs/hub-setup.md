@@ -290,6 +290,42 @@ One plain-words summary per project per day, written by the `daily-log` Claude s
 2. Add the connector for the skill once, with `HUB_AGENT_TOKEN`: `claude mcp add --scope user --transport http hub https://masonbair.com/api/mcp/mcp --header "Authorization: Bearer <HUB_AGENT_TOKEN>" --header "X-Client-Name: daily-log"`.
 3. The hourly timer is `~/.claude/skills/daily-log/run-hourly.sh` under launchd. It only starts Claude when a day's commits changed.
 
+## Sessions queue (/hub/sessions)
+
+A list of Claude Code sessions on the laptop that finished big work or are waiting on Mason. The hook script `hub/hooks/hub-session.sh` reports each session event to `POST /api/hub/sessions`:
+
+| Claude Code hook | What the site does |
+| --- | --- |
+| `Stop` (a turn finished) | Haiku reads the last prompt (up to 600 characters) and reply (up to 1,500) and decides whether it is big enough to queue. It writes one short line; the raw text is not stored. |
+| `StopFailure` | Queues "Stopped on an error" as needing Mason. No Haiku call. |
+| `UserPromptSubmit` (Mason replied) | Takes the session off the page. |
+| `SessionEnd` | Marks it closed; it stays a day, greyed out. |
+
+- A session that newly lands on the page sends one ntfy push to `NTFY_TOPIC`, linking to the page. A later turn of a session already on the page updates its row without a second push. If `NTFY_TOPIC` is unset, nothing is pushed and the queue still works.
+- On the page, Clear takes one session off and Clear all takes every one off. A cleared session comes back, with a new push, the next time it finishes something big.
+- Auth: the hook sends `HUB_AGENT_TOKEN` as a bearer token (401 if wrong, 503 if unset). Bodies over 1 MB, odd session ids and oversized text get 400 or 413. Only the owner can see or clear the page.
+
+Switch it on:
+
+1. Run `supabase db push` for `0018_claude_sessions.sql` (skip if already applied).
+2. In Vercel (Production), set `ANTHROPIC_API_KEY_SESSIONS` (without it every finished turn is skipped). `SESSIONS_MONTHLY_BUDGET_USD` is optional (default $3; each call is a fraction of a cent). `HUB_AGENT_TOKEN` and `NTFY_TOPIC` are already set. Redeploy.
+3. On the laptop, save the token where the hook reads it (needs `jq` and `curl`):
+   ```sh
+   mkdir -p ~/.config/hub-session && chmod 700 ~/.config/hub-session
+   printf '%s\n' '<HUB_AGENT_TOKEN>' > ~/.config/hub-session/token && chmod 600 ~/.config/hub-session/token
+   ```
+4. Copy the hook somewhere stable, so it does not move with this repo's branches: `cp hub/hooks/hub-session.sh ~/.claude/hooks/hub-session.sh && chmod +x ~/.claude/hooks/hub-session.sh`.
+5. Add it to `~/.claude/settings.json` under `hooks`, merged with any hooks already there. `async: true` keeps a slow network from holding up Claude:
+   ```json
+   "hooks": {
+     "Stop":             [{ "hooks": [{ "type": "command", "command": "~/.claude/hooks/hub-session.sh", "async": true }] }],
+     "StopFailure":      [{ "hooks": [{ "type": "command", "command": "~/.claude/hooks/hub-session.sh", "async": true }] }],
+     "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "~/.claude/hooks/hub-session.sh", "async": true }] }],
+     "SessionEnd":       [{ "hooks": [{ "type": "command", "command": "~/.claude/hooks/hub-session.sh", "async": true }] }]
+   }
+   ```
+6. Check it: finish a turn in any session, then open masonbair.com/hub/sessions. To pause reporting in one shell, set `HUB_SESSION_OFF=1`. Sessions Claude runs without anyone watching (`CLAUDE_CODE_SESSION_ATTENDED=0`) are never reported.
+
 ## Newsletter trends
 
 Forwarded newsletters arrive by email, get read by Claude, and feed `/trends` and `/hub/news`. Do these steps in order.
