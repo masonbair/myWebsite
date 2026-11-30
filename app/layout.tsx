@@ -1,21 +1,16 @@
 import type { Metadata } from "next";
-import { Familjen_Grotesk, JetBrains_Mono, Recursive, Schibsted_Grotesk, Space_Grotesk } from "next/font/google";
+import { JetBrains_Mono, Schibsted_Grotesk } from "next/font/google";
 import { Nav } from "@/components/Nav";
 import { PublicOnly } from "@/components/PublicOnly";
 import now from "@/content/now.json";
 import { role, roleLower, siteUrl } from "@/content/site";
 import "./globals.css";
 
-const grotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-grotesk" });
+const schibsted = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-schibsted" });
 const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains" });
-// Candidates for replacing Space Grotesk, shown only with ?font=a|b|c; not preloaded so the default page pays nothing for them.
-const schibsted = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-a", preload: false });
-const recursive = Recursive({ subsets: ["latin"], variable: "--font-b", axes: ["CASL"], preload: false });
-const familjen = Familjen_Grotesk({ subsets: ["latin"], variable: "--font-c", preload: false });
-const fontVariables = [grotesk, jetbrains, schibsted, recursive, familjen].map((f) => f.variable).join(" ");
 
-// Runs before paint so the compared font shows without a flash; the layout cannot read search params itself.
-const fontSwitch = `{const f=new URLSearchParams(location.search).get("font");if(/^[abc]$/.test(f))document.documentElement.dataset.font=f}`;
+// Temporary: picks a background pattern from ?bg=a|b|c|d to compare; runs before paint since the layout cannot read search params.
+const bgSwitch = `{const b=new URLSearchParams(location.search).get("bg");if(/^[abcd]$/.test(b))document.documentElement.dataset.bg=b}`;
 
 const title = `Mason Bair | ${role.title} & Digital Nomad`;
 
@@ -33,9 +28,9 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={fontVariables} suppressHydrationWarning>
+    <html lang="en" className={`${schibsted.variable} ${jetbrains.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: fontSwitch }} />
+        <script dangerouslySetInnerHTML={{ __html: bgSwitch }} />
       </head>
       <body className="font-sans antialiased">
         <PublicOnly>

@@ -13,7 +13,8 @@
     "news:backfill": "node --experimental-transform-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/ts-paths.mjs scripts/news-backfill.ts",
     "news:compare": "node --experimental-transform-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/ts-paths.mjs scripts/news-compare.ts",
     "e2e:site": "E2E_SERVERS=site playwright test --project=desktop --project=mobile",
-    "indexnow": "node scripts/indexnow.ts"
+    "indexnow": "node scripts/indexnow.ts",
+    "bg:patterns": "node --experimental-transform-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./scripts/ts-paths.mjs scripts/bg-patterns.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.7.0",

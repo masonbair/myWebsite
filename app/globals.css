@@ -26,7 +26,7 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-body, var(--font-grotesk)), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 }
 
@@ -50,16 +50,43 @@ body {
   color: var(--color-ink);
 }
 
-/* Font candidates for comparison only; app/layout.tsx sets data-font from ?font=a|b|c. */
-html[data-font="a"] {
-  --font-body: var(--font-a);
+/* Temporary background candidates from ?bg=a|b|c|d (see app/layout.tsx). The SVGs are masks, so the ink comes from tokens and flips in dark mode. */
+html[data-bg="a"] {
+  --bg-mask: url("/bg/grain.svg") 0 0 / 240px 240px repeat;
+  --bg-ink: color-mix(in srgb, var(--color-ink) 9%, transparent);
 }
-html[data-font="b"] {
-  --font-body: var(--font-b);
-  font-variation-settings: "CASL" 1;
+/* Light ink on a dark canvas reads as grime at the same strength, so the grain backs off in dark mode. */
+@media (prefers-color-scheme: dark) {
+  html[data-bg="a"] {
+    --bg-ink: color-mix(in srgb, var(--color-ink) 5%, transparent);
+  }
 }
-html[data-font="c"] {
-  --font-body: var(--font-c);
+html[data-bg="b"] {
+  --bg-mask: url("/bg/topo.svg") 50% 0 / max(100vw, 178vh) auto no-repeat;
+  --bg-ink: color-mix(in srgb, var(--color-ink) 9%, transparent);
+}
+html[data-bg="c"] {
+  --bg-mask: url("/bg/routes.svg") 50% 0 / max(100vw, 178vh) auto no-repeat;
+  --bg-ink: color-mix(in srgb, var(--color-accent-ink) 22%, transparent);
+}
+html[data-bg="d"] {
+  --bg-mask: url("/bg/doodles.svg") 0 0 / 980px 760px repeat;
+  --bg-ink: color-mix(in srgb, var(--color-ink) 10%, transparent);
+}
+/* Fixed, so the nav plate below can paint the same pattern at the same spot and show no seam. */
+html[data-bg]::after,
+html[data-bg] [data-nav-plate]::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  pointer-events: none;
+  background-color: var(--bg-ink);
+  mask: var(--bg-mask);
+}
+html[data-bg] [data-nav-plate]::after {
+  position: absolute;
+  z-index: auto;
 }
 
 /* Registered so the time-of-day tint can fade between phases. */
