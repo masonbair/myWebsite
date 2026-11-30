@@ -1,4 +1,5 @@
 import { formatLocation } from "@/lib/location";
+import type { PublicEvent } from "@/lib/nearby/public";
 import type { Place } from "@/lib/now";
 import { timeAgo } from "@/lib/time";
 import Link from "next/link";
@@ -23,7 +24,7 @@ function CountryStamp({ count }: { count: number }) {
 }
 
 // Server-only by design: a private place still carries its city, and only formatLocation's output may reach HTML.
-export function LocationTile({ place, countriesVisited }: { place: Place | null; countriesVisited: number }) {
+export function LocationTile({ place, countriesVisited, nearby = [] }: { place: Place | null; countriesVisited: number; nearby?: PublicEvent[] }) {
   return (
     <Tile tilt="left" core="flex flex-col justify-between gap-5 bg-tea p-6 text-night">
       <div>
@@ -36,6 +37,21 @@ export function LocationTile({ place, countriesVisited }: { place: Place | null;
             <p className="text-3xl leading-none font-bold tracking-tight">{formatLocation(place)}</p>
             <p className="mt-2 text-sm font-medium">updated {timeAgo(place.updatedAt)}</p>
           </div>
+          {nearby.length > 0 && (
+            <div className="min-w-0">
+              <p className="text-sm font-bold">happening near me</p>
+              <ul className="mt-1 flex flex-col gap-0.5 text-sm">
+                {nearby.map((e) => (
+                  <li key={e.url} className="min-w-0 truncate">
+                    <a href={e.url} target="_blank" rel="noopener noreferrer nofollow" className={`underline decoration-2 underline-offset-2 ${focusRingOnColor}`}>
+                      → {e.title}
+                    </a>{" "}
+                    <span className="font-medium">({e.day})</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {countriesVisited > 0 && (
             <div className="flex justify-end">
               <CountryStamp count={countriesVisited} />
