@@ -20,7 +20,7 @@ const FOOTER = { loading: "", shared: "Scores are shared with everyone.", local:
 
 /** Score popover under the nav pill: save the current score and see the shared top scores, or local ones offline. */
 export function Leaderboard({ onClose }: { onClose: () => void }) {
-  const { score, playerName } = useGame();
+  const { score, playerName, savedScore } = useGame();
   const reduce = useReducedMotion();
   const [mode, setMode] = useState<keyof typeof FOOTER>("loading");
   const [scores, setScores] = useState<Entry[]>([]);
@@ -52,6 +52,10 @@ export function Leaderboard({ onClose }: { onClose: () => void }) {
       setMessage("Score some points first. Tap the cat, then catch a circle.");
       return;
     }
+    if (score === savedScore) {
+      setMessage("You already saved this score. Catch more circles to save again.");
+      return;
+    }
     const finalName = [...(name.trim() || playerName).replace(/\s+/g, " ")].slice(0, MAX_NAME).join("").trim();
     setSaving(true);
     const result = await submitSharedScore({ name: finalName, score });
@@ -73,7 +77,7 @@ export function Leaderboard({ onClose }: { onClose: () => void }) {
       setMessage(OFFLINE);
     }
     setName("");
-    game.newPlayerName();
+    game.markSaved(score);
   }
 
   return (
