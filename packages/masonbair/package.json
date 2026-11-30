@@ -1,0 +1,28 @@
+{
+  "name": "masonbair",
+  "version": "0.1.0",
+  "description": "Say hi to Mason Bair from your terminal: npx masonbair opens masonbair.com.",
+  "keywords": ["masonbair", "npx", "card", "cli"],
+  "license": "MIT",
+  "author": "Mason Bair",
+  "homepage": "https://masonbair.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/masonbair/myWebsite.git",
+    "directory": "packages/masonbair"
+  },
+  "type": "module",
+  "bin": {
+    "masonbair": "bin/masonbair.js"
+  },
+  "files": [
+    "bin",
+    "src"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}
