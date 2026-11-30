@@ -1,24 +1,28 @@
 import "server-only";
-import { createHash } from "node:crypto";
+import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { isIPv6 } from "node:net";
 import { createClient } from "@supabase/supabase-js";
 import { RegExpMatcher, englishDataset, englishRecommendedTransformers } from "obscenity";
-import { MAX_NAME, MAX_SCORE, RATE_LIMIT, type SessionEntry } from "./leaderboard";
+import { MAX_NAME, MAX_SCORE, RATE_LIMIT, type Entry } from "./leaderboard";
 
 export type EntryError = "bad_name" | "offensive_name" | "bad_score";
-export type RequestError = EntryError | "bad_request";
+export type RequestError = EntryError | "bad_request" | "bad_token";
 
 const TOP = 10;
 const MAX_BODY = 1024;
 // Control, format (zero-width, right-to-left) and unpaired surrogate characters can disguise or corrupt a name.
 const HIDDEN_CHARS = /[\p{Cc}\p{Cf}\p{Cs}]/u;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const TOKEN_TTL_MS = 6 * 60 * 60_000;
+// CatGame respawns 500-1400 ms after a catch, but pause then resume respawns after 350 ms, so at most one catch per 350 ms.
+const MIN_CATCH_GAP_MS = 350;
+// Covers the trip from the click that starts the game to the server stamping the start time.
+const START_SLACK_MS = 2000;
 
 const matcher = new RegExpMatcher({ ...englishDataset.build(), ...englishRecommendedTransformers });
 
 /** Checks and tidies a posted score; extra fields are dropped. */
-export function validateEntry(raw: unknown): { ok: true; entry: SessionEntry } | { ok: false; error: EntryError } {
-  const { name, score, session } = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+export function validateEntry(raw: unknown): { ok: true; entry: Entry } | { ok: false; error: EntryError } {
+  const { name, score } = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
   if (typeof name !== "string" || HIDDEN_CHARS.test(name)) return { ok: false, error: "bad_name" };
   const clean = name.trim().replace(/\s+/g, " ");
   // Count code points, like Postgres char_length, not UTF-16 units.
@@ -28,8 +32,39 @@ export function validateEntry(raw: unknown): { ok: true; entry: SessionEntry } |
     return { ok: false, error: "bad_score" };
   }
   if (matcher.hasMatch(clean)) return { ok: false, error: "offensive_name" };
-  const validSession = typeof session === "string" && UUID.test(session) ? session.toLowerCase() : undefined;
-  return { ok: true, entry: { name: clean, score, ...(validSession && { session: validSession }) } };
+  return { ok: true, entry: { name: clean, score } };
+}
+
+/** Highest score a human could reach in `elapsedMs` of play. */
+export function maxPlausibleScore(elapsedMs: number): number {
+  return Math.floor((elapsedMs + START_SLACK_MS) / MIN_CATCH_GAP_MS);
+}
+
+export type GameStart = { session: string; start: number };
+
+const tokenKey = (salt: string) => createHash("sha256").update(`leaderboard-token:${salt}`).digest();
+const sign = (payload: string, salt: string) => createHmac("sha256", tokenKey(salt)).update(payload).digest("base64url");
+
+/** Signed `payload.signature` token holding a session id and its start time. */
+export function issueToken(game: GameStart, salt: string): string {
+  const payload = Buffer.from(JSON.stringify({ s: game.session, t: game.start })).toString("base64url");
+  return `${payload}.${sign(payload, salt)}`;
+}
+
+/** The game start inside a token, or null when it is malformed or not signed with this salt. */
+export function readToken(token: unknown, salt: string): GameStart | null {
+  if (typeof token !== "string") return null;
+  const [payload, signature, extra] = token.split(".");
+  if (!payload || !signature || extra !== undefined) return null;
+  const expected = Buffer.from(sign(payload, salt));
+  const given = Buffer.from(signature);
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
+  try {
+    const { s, t } = JSON.parse(Buffer.from(payload, "base64url").toString()) as { s?: unknown; t?: unknown };
+    return typeof s === "string" && typeof t === "number" ? { session: s, start: t } : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Salted sha256 hex of an IP, so raw IPs are never stored. */
@@ -57,8 +92,10 @@ export function clientIp(req: Request): string {
 export type LeaderboardStore = {
   top(limit: number): Promise<{ name: string; score: number }[]>;
   countSince(ipHash: string, since: Date): Promise<number>;
+  /** The score already saved for a session, or null when there is none. */
+  sessionScore(session: string): Promise<number | null>;
   /** Updates the row with the same session, or adds a new row. */
-  save(row: SessionEntry & { ip_hash: string }): Promise<void>;
+  save(row: Entry & { session: string; ip_hash: string }): Promise<void>;
 };
 
 type Deps = { store: LeaderboardStore | null; salt: string | undefined; now?: () => Date };
@@ -73,9 +110,15 @@ async function readBody(req: Request): Promise<unknown> {
   return JSON.parse(text);
 }
 
-/** GET and POST handlers over any store; route.ts passes the Supabase one. */
+/** GET, POST and game-start handlers over any store; the route files pass the Supabase one. */
 export function createLeaderboardHandlers({ store, salt, now = () => new Date() }: Deps) {
   return {
+    /** Starts a game: the client sends this token back with every save. */
+    async start(): Promise<Response> {
+      if (!store || !salt) return json({ error: "unavailable" }, 503);
+      return json({ token: issueToken({ session: randomUUID(), start: now().getTime() }, salt) }, 201);
+    },
+
     async GET(): Promise<Response> {
       if (!store || !salt) return json({ error: "unavailable" }, 503);
       try {
@@ -96,12 +139,18 @@ export function createLeaderboardHandlers({ store, salt, now = () => new Date() 
       }
       const result = validateEntry(body);
       if (!result.ok) return json({ error: result.error }, 400);
+      const game = readToken((body as { token?: unknown }).token, salt);
+      const elapsed = game ? now().getTime() - game.start : -1;
+      if (!game || elapsed < 0 || elapsed > TOKEN_TTL_MS) return json({ error: "bad_token" satisfies RequestError }, 400);
+      if (result.entry.score > maxPlausibleScore(elapsed)) return json({ error: "bad_score" satisfies EntryError }, 400);
       const ipHash = hashIp(clientIp(req), salt);
       try {
         // Check then insert is not atomic, so a burst can slip a few extra rows past the limit; fine at this scale.
         const since = new Date(now().getTime() - RATE_LIMIT.windowMinutes * 60_000);
         if ((await store.countSince(ipHash, since)) >= RATE_LIMIT.max) return json({ error: "rate_limited" }, 429);
-        await store.save({ ...result.entry, ip_hash: ipHash });
+        const saved = await store.sessionScore(game.session);
+        if (saved !== null && result.entry.score < saved) return json({ error: "bad_score" satisfies EntryError }, 400);
+        await store.save({ ...result.entry, session: game.session, ip_hash: ipHash });
         return json({ entries: await store.top(TOP) }, 201);
       } catch (err) {
         console.error("leaderboard POST failed", err);
@@ -137,12 +186,15 @@ export function supabaseStore(): LeaderboardStore | null {
       if (error) throw error;
       return count ?? 0;
     },
+    async sessionScore(session) {
+      const { data, error } = await db.from("leaderboard").select("score").eq("session", session).maybeSingle();
+      if (error) throw error;
+      return data?.score ?? null;
+    },
     async save(row) {
-      if (row.session) {
-        const { data, error } = await db.from("leaderboard").update({ name: row.name, score: row.score }).eq("session", row.session).select("id");
-        if (error) throw error;
-        if (data.length > 0) return;
-      }
+      const updated = await db.from("leaderboard").update({ name: row.name, score: row.score }).eq("session", row.session).select("id");
+      if (updated.error) throw updated.error;
+      if (updated.data.length > 0) return;
       const { error } = await db.from("leaderboard").insert(row);
       if (error) throw error;
     },

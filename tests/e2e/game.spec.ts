@@ -15,9 +15,41 @@ async function catchCircles(page: Page, n: number, check?: () => Promise<void>) 
   }
 }
 
+const mockStart = (page: Page) =>
+  page.route("**/api/leaderboard/start", (route) => route.fulfill({ status: 201, json: { token: "test-token" } }));
+
 // A reused dev server may have real Supabase env, so tests never let the API through.
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/leaderboard", (route) => route.fulfill({ status: 503, json: { error: "unavailable" } }));
+  await page.route("**/api/leaderboard/start", (route) => route.fulfill({ status: 503, json: { error: "unavailable" } }));
+});
+
+test("a game started offline saves locally without posting", async ({ page }) => {
+  let posts = 0;
+  await page.route("**/api/leaderboard", (route) => {
+    if (route.request().method() === "POST") posts++;
+    return route.fulfill({ json: { entries: [] } });
+  });
+  await startGame(page);
+  await catchCircles(page, 1);
+  await page.getByRole("button", { name: /leaderboard/i }).click();
+  await page.getByRole("button", { name: "Save score" }).click();
+  await expect(page.getByText("Could not reach the leaderboard. Saved on this device.")).toBeVisible();
+  expect(posts).toBe(0);
+});
+
+test("a cheat the server rejects shows a plain message", async ({ page }) => {
+  await mockStart(page);
+  await page.route("**/api/leaderboard", (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({ status: 400, json: { error: "bad_token" } })
+      : route.fulfill({ json: { entries: [] } }),
+  );
+  await startGame(page);
+  await catchCircles(page, 1);
+  await page.getByRole("button", { name: /leaderboard/i }).click();
+  await page.getByRole("button", { name: "Save score" }).click();
+  await expect(page.getByText("That score cannot be saved.")).toBeVisible();
 });
 
 test("clicking circles raises score", async ({ page }) => {
@@ -55,6 +87,7 @@ test("local leaderboard saves", async ({ page }) => {
 });
 
 test("shared leaderboard shows and saves server scores", async ({ page }) => {
+  await mockStart(page);
   let posted: unknown = null;
   await page.route("**/api/leaderboard", (route) => {
     if (route.request().method() === "POST") {
@@ -72,10 +105,11 @@ test("shared leaderboard shows and saves server scores", async ({ page }) => {
   await page.getByLabel("Your name").fill("Tester");
   await page.getByRole("button", { name: "Save score" }).click();
   await expect(list.getByText("Tester")).toBeVisible();
-  expect(posted).toEqual({ name: "Tester", score: 2, session: expect.any(String) });
+  expect(posted).toEqual({ name: "Tester", score: 2, token: "test-token" });
 });
 
 test("a score is saved once, even after closing and reopening the leaderboard", async ({ page }) => {
+  await mockStart(page);
   const posted: unknown[] = [];
   await page.route("**/api/leaderboard", (route) => {
     if (route.request().method() === "POST") {
@@ -98,11 +132,12 @@ test("a score is saved once, even after closing and reopening the leaderboard", 
   await pill.click();
   await save.click();
   await expect(page.getByText("You already saved this score. Catch more circles to save again.")).toBeVisible();
-  expect(posted).toEqual([{ name: "Tester", score: 2, session: expect.any(String) }]);
+  expect(posted).toEqual([{ name: "Tester", score: 2, token: "test-token" }]);
 });
 
 test("a higher score in the same visit updates the saved entry under the same name", async ({ page }) => {
-  const posted: { name: string; score: number; session: string }[] = [];
+  await mockStart(page);
+  const posted: { name: string; score: number; token: string }[] = [];
   await page.route("**/api/leaderboard", (route) => {
     if (route.request().method() === "POST") {
       const body = route.request().postDataJSON();
@@ -126,10 +161,11 @@ test("a higher score in the same visit updates the saved entry under the same na
     ["Tester", 1],
     ["Tester", 2],
   ]);
-  expect(posted[0].session).toBe(posted[1].session);
+  expect(posted.map((p) => p.token)).toEqual(["test-token", "test-token"]);
 });
 
 test("rejected names show a plain message", async ({ page }) => {
+  await mockStart(page);
   await page.route("**/api/leaderboard", (route) =>
     route.request().method() === "POST"
       ? route.fulfill({ status: 400, json: { error: "offensive_name" } })
