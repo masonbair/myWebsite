@@ -3,7 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type ModelId = "claude-opus-5-5" | "claude-sonnet-5-5" | "claude-haiku-5-5";
-export type AiFeature = "ideas" | "news" | "learn" | "photos" | "sessions";
+export type AiFeature = "ideas" | "news" | "learn" | "photos" | "sessions" | "nearby";
 
 /** USD per million tokens. `cacheRead` is a multiple of input (0.05x Opus/Sonnet 5.5, 0.1x Haiku 5.5); cache writes bill at 1.25x input on all three; web search $0.01 each. */
 export const PRICES: Record<ModelId, { input: number; output: number; cacheRead: number }> = {
@@ -110,6 +110,7 @@ const KEY_VAR: Record<AiFeature, string> = {
   learn: "ANTHROPIC_API_KEY_LEARN",
   photos: "ANTHROPIC_API_KEY_PHOTOS",
   sessions: "ANTHROPIC_API_KEY_SESSIONS",
+  nearby: "ANTHROPIC_API_KEY_NEARBY",
 };
 
 /** Null when the feature's own key is unset, so callers answer 503 instead of throwing. */

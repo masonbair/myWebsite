@@ -9,6 +9,8 @@ import { signingKey } from "@/lib/learn/grant";
 import { runLearnJob } from "@/lib/learn/job";
 import { supabaseLearnStore } from "@/lib/learn/store";
 import { capUsd } from "@/lib/news/budget";
+import { nearbyCapUsd, runNearbyJob } from "@/lib/nearby/job";
+import { supabaseNearbyStore } from "@/lib/nearby/store";
 import { NEWS_MODEL, runNewsJob } from "@/lib/news/job";
 import { photoCapUsd, runPhotoLabelJob } from "@/lib/photos/job";
 import { supabasePhotoLabelStore } from "@/lib/photos/store";
@@ -78,6 +80,26 @@ function photosRunner() {
   };
 }
 
+function nearbyRunner() {
+  const anthropic = anthropicClient("nearby");
+  if (!anthropic) return null;
+  return async () => {
+    const result = await runNearbyJob({
+      store: supabaseNearbyStore(serviceClient()),
+      anthropic,
+      now: () => new Date(),
+      cap: nearbyCapUsd(process.env),
+      ntfyTopic: process.env.NTFY_TOPIC,
+      fetchFn: fetch,
+    });
+    if (result.ran) {
+      revalidatePath("/hub/nearby");
+      revalidatePath("/");
+    }
+    return result;
+  };
+}
+
 // Called by pg_cron and the items trigger through pg_net; the service role still cannot complete or delete anything.
 export async function POST(request: Request, ctx: { params: Promise<{ event: string }> }) {
   const { event } = await ctx.params;
@@ -99,5 +121,6 @@ export async function POST(request: Request, ctx: { params: Promise<{ event: str
     news: newsRunner(),
     learn: learnRunner(),
     photos: photosRunner(),
+    nearby: nearbyRunner(),
   });
 }
