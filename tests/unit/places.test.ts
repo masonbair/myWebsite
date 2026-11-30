@@ -93,3 +93,7 @@ it("past places use the same country names the phone sends", () => {
   const names = new Set(Object.values(countryNames as Record<string, string>));
   expect(pastPlaces.filter((p) => !names.has(p.country))).toEqual([]);
 });
+
+it("lists Mason's 23 past countries", () => {
+  expect(new Set(pastPlaces.map((p) => p.country)).size).toBe(23);
+});

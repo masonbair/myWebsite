@@ -165,7 +165,7 @@ export async function loadNow(deps: LoadNowDeps = {}): Promise<NowData> {
     ? { city: dbPlace.city, region: dbPlace.region, country: dbPlace.country, private: dbPlace.private, updatedAt: dbPlace.updatedAt }
     : file.place;
   const photos = hasDatabase() ? phonePhotos : file.photos;
-  // content/now.json's count stays a floor until every past country is listed in content/places.ts.
+  // content/now.json's count is a floor, so a bad history read can never shrink the number.
   const countriesVisited = Math.max(file.countriesVisited, countries);
   return { ...file, place, countriesVisited, bake: rows?.bake ?? file.bake, photos };
 }
