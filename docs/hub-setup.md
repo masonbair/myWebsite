@@ -313,6 +313,8 @@ Migration push order: migrations 0008, 0012 and 0013 are already live, so push `
 
 How it is checked: a mail is processed only when Gmail forwarding names one of the `NEWS_FORWARD_FROM` addresses as the sender and a DKIM signature (the mail's proof of origin) that matches the From domain verifies. Any other mail waits in `/hub/news` under "Held back" and is never picked up for reading: the job that claims issues takes only pending, failed and stuck ones, never held ones.
 
+When Vercel pauses the Blob store (it did from 2026-11-12 to about 2026-12-12, after the import used the free request limit), new mail is still saved and read, but without its original email: the issue's `raw_path` stays empty for good. `/hub/news` then says "File storage is paused", and a held-back email shows the text saved at arrival instead of the original. Any other Blob error still answers 502 so Resend retries.
+
 Held-back mail that is really a newsletter (a new sender address, say) can be sent on from its page under "Held back": pick the newsletter and press Release. It is read on the next run.
 
 Turning a newsletter private or switching a topic off changes what the public trend tables may show, but rows already counted stay until their dates are rebuilt. Rebuild every date once in the Supabase SQL editor: `select public.news_refresh_trends('2000-01-01', current_date);`

@@ -2,10 +2,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const get = vi.fn();
 let blobGet: (...a: unknown[]) => Promise<unknown> = (...a) => get(...a);
+let blobPut: (...a: unknown[]) => Promise<unknown> = async () => ({});
 vi.mock("server-only", () => ({}));
-vi.mock("@vercel/blob", () => ({ get: (...a: unknown[]) => blobGet(...a) }));
+vi.mock("@vercel/blob", async (original) => ({
+  ...(await original<typeof import("@vercel/blob")>()),
+  get: (...a: unknown[]) => blobGet(...a),
+  put: (...a: unknown[]) => blobPut(...a),
+}));
 
-const { loadRawEmail } = await import("@/lib/news/raw-email");
+const { BlobStoreSuspendedError } = await import("@vercel/blob");
+const { loadRawEmail, saveRawEmail } = await import("@/lib/news/raw-email");
+const { RawStoreDownError } = await import("@/lib/news/ingest");
 const { emailPlainText } = await import("@/lib/news/email-view");
 
 const CONFIRM_URL = "https://mail-settings.google.com/mail/vf-%5BANGjdJ8%5D-abc123?x=1&y=2";
@@ -69,5 +76,31 @@ describe("loadRawEmail", () => {
   it("is null for an empty path without calling the store", async () => {
     expect(await loadRawEmail("")).toBeNull();
     expect(get).not.toHaveBeenCalled();
+  });
+});
+
+describe("saveRawEmail", () => {
+  it("writes a private blob that a retry may overwrite", async () => {
+    const calls: unknown[][] = [];
+    blobPut = async (...a) => void calls.push(a);
+    await saveRawEmail("news/raw/x.eml", new Uint8Array([1, 2]));
+    expect(calls[0][0]).toBe("news/raw/x.eml");
+    expect(calls[0][2]).toEqual({ access: "private", addRandomSuffix: false, allowOverwrite: true });
+  });
+
+  it("reports a suspended store as down", async () => {
+    blobPut = async () => {
+      throw new BlobStoreSuspendedError();
+    };
+    await expect(saveRawEmail("x.eml", new Uint8Array())).rejects.toBeInstanceOf(RawStoreDownError);
+  });
+
+  it("passes other errors through, so the webhook is retried", async () => {
+    blobPut = async () => {
+      throw new Error("timeout");
+    };
+    const error = await saveRawEmail("x.eml", new Uint8Array()).catch((e: unknown) => e);
+    expect(error).not.toBeInstanceOf(RawStoreDownError);
+    expect((error as Error).message).toBe("timeout");
   });
 });

@@ -123,6 +123,21 @@ describe("readNewsOverview", () => {
     expect(out.costThisMonth).toBeNull();
   });
 
+  it("flags raw email storage as down when the newest emailed issue has no raw email", async () => {
+    const saved = issue(1, { raw_path: "news/raw/2026/11/a.eml", received_at: "2026-11-08T10:00:00Z" });
+    const unsaved = issue(2, { raw_path: "", status: "pending", received_at: "2026-11-09T10:00:00Z" });
+    const imported = issue(3, { raw_path: "", status: "backfill", received_at: "2026-11-09T11:00:00Z" });
+    const out = await readNewsOverview(fakeClient({ ...rows, news_issues: [saved, unsaved, imported] }), now);
+    expect(out.rawNotSavedAt).toBe("2026-11-09T10:00:00Z");
+  });
+
+  it("does not flag raw email storage once a newer emailed issue was saved", async () => {
+    const unsaved = issue(1, { raw_path: "", received_at: "2026-11-08T10:00:00Z" });
+    const saved = issue(2, { raw_path: "news/raw/2026/11/b.eml", received_at: "2026-11-09T10:00:00Z" });
+    const out = await readNewsOverview(fakeClient({ ...rows, news_issues: [unsaved, saved] }), now);
+    expect(out.rawNotSavedAt).toBeNull();
+  });
+
   it("throws when a read fails", async () => {
     await expect(readNewsOverview(fakeClient(rows, "news_issues"), now)).rejects.toThrow();
   });

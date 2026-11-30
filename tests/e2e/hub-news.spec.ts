@@ -6,7 +6,7 @@ import { seededOwner, serviceClient, signInAs, supabase } from "./hub-session";
 // News issues can never be deleted, so subjects are unique per run.
 test.describe.configure({ mode: "serial" });
 
-async function seedIssue(row: { subject: string; status: string; source_id: string | null; last_error?: string; from_address?: string }) {
+async function seedIssue(row: { subject: string; status: string; source_id: string | null; last_error?: string; from_address?: string; clean_text?: string }) {
   const { data, error } = await serviceClient()
     .from("news_issues")
     .insert({ message_id: `e2e-${randomUUID()}`, raw_path: "", ...row })
@@ -55,6 +55,16 @@ test.describe("news page", () => {
       await expect(page).toHaveURL(new RegExp(`/hub/news/quarantine/${id}$`));
       await expect(page.getByRole("heading", { level: 1, name: subject })).toBeVisible();
       await expect(page.getByText("The raw email could not be loaded.")).toBeVisible();
+    });
+
+    test("says storage is paused and shows saved text when the original email was not kept", async ({ page }) => {
+      const subject = `e2e unsaved ${randomUUID().slice(0, 8)}`;
+      const id = await seedIssue({ subject, status: "quarantined", source_id: null, clean_text: "Confirm here: https://mail.example.test/confirm" });
+      await page.goto("/hub/news");
+      await expect(page.getByRole("status").filter({ hasText: "File storage is paused." })).toBeVisible();
+      await page.goto(`/hub/news/quarantine/${id}`);
+      await expect(page.getByText("The original email was not saved because file storage was paused")).toBeVisible();
+      await expect(page.getByRole("link", { name: "https://mail.example.test/confirm" })).toBeVisible();
     });
 
     test("releases a held back email to a newsletter, which then waits to be read", async ({ page }) => {
