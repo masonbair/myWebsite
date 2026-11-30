@@ -8,7 +8,7 @@ let insertError: { message: string } | null = null;
 let rows: NowRows | Error;
 
 vi.mock("server-only", () => ({}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), unstable_cache: (fn: unknown) => fn }));
 vi.mock("@/lib/auth/require-owner", () => ({ requireOwner: vi.fn(async () => ({ userId: "owner" })) }));
 vi.mock("@/lib/supabase/server", () => ({
   serviceClient: vi.fn(),
