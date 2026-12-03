@@ -88,7 +88,7 @@ select throws_ok($$ update public.ai_usage set cost_usd = 0 $$, 'P0001', null, '
 
 select results_eq(
   $$ select schedule, command from cron.job where jobname = 'hub-ideas' $$,
-  $$ values ('*/15 * * * *'::text, ' select public.hub_post_event(''ideas'') '::text) $$,
+  $$ values ('15 * * * *'::text, ' select public.hub_post_event(''ideas'') '::text) $$,
   'the ideas job runs every 15 minutes');
 select ok(
   not has_function_privilege('anon', 'public.ideas_claim_review(interval)', 'execute')

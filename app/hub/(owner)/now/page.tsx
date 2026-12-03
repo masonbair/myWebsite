@@ -43,7 +43,7 @@ export default async function NowPage() {
           Photos from the phone
         </h2>
         <p className="mb-4 max-w-[60ch] px-1 text-sm text-mute">
-          New photos go on the site by themselves. Claude labels each one within about 15 minutes and picks where it fits. Hide one to take it off everywhere within a few minutes.
+          New photos go on the site by themselves. Claude labels each one within about an hour and picks where it fits. Hide one to take it off everywhere within a few minutes.
         </p>
         <div className={`${panel} p-5 sm:p-6`}>
           <PhonePhotos photos={photos} placed={placed} />

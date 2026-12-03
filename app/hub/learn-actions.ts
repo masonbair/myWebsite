@@ -24,8 +24,8 @@ const OTHER_DAY = { ok: false, error: "This card is from another day." } as cons
 const WAITING_COPY: Record<Extract<AwardResult, { status: "waiting" }>["reason"], string> = {
   transcript: "Graded soon.",
   cap: "The monthly AI budget is used up. Your answer is saved and will be graded next month.",
-  claude: "Grading failed. It retries on its own within 15 minutes.",
-  "not-configured": "Grading failed. It retries on its own within 15 minutes.",
+  claude: "Grading failed. It retries on its own within an hour.",
+  "not-configured": "Grading failed. It retries on its own within an hour.",
 };
 
 async function allowed(exerciseId: unknown): Promise<boolean> {

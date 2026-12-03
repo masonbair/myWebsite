@@ -23,6 +23,7 @@
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.0",
     "@vercel/blob": "^2.8.2",
+    "@vercel/functions": "^3.12.1",
     "html-to-text": "^10.0.1",
     "linkedom": "^0.18.15",
     "mailauth": "^8.0.4",

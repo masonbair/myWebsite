@@ -2,6 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { photoPins } from "@/content/site";
 
 export const ASSET_ID = /^[A-Za-z0-9_-]{1,200}$/;
+/** The CDN tag on every cached size of one public photo, so hiding it can purge them all. */
+export const photoCacheTag = (assetId: string) => `photo-${assetId}`;
 /** Where the site serves a visible phone photo; see app/photos/[assetId]/route.ts. */
 const COLLECTOR_PHOTO_SRC = /^\/photos\/[A-Za-z0-9_-]{1,200}$/;
 export const BOARD_PHOTO_LIMIT = 30;
