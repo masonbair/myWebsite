@@ -98,7 +98,7 @@ test.describe("now page", () => {
       await expect(page.getByRole("group", { name: "Photo slideshow" }).locator(`img[src^="${route}?w="]`)).toHaveAttribute("alt", /^Photo from Mason's phone, /);
       const served = await request.get(route);
       expect(served.status()).toBe(200);
-      expect(served.headers()["content-type"]).toBe("image/avif");
+      expect(served.headers()["content-type"]).toBe("image/webp");
 
       await page.goto("/hub/now");
       const card = page.getByRole("region", { name: "Photos from the phone" }).getByRole("listitem").filter({ has: page.locator(`img[src*="${assetId}"]`) });
@@ -124,7 +124,7 @@ test.describe("now page", () => {
       const route = `/photos/${assetId}`;
       const alt = "Mason smiling at a small table with a coffee.";
 
-      // What pg_cron does every 15 minutes; Claude is the local stub.
+      // What pg_cron does every hour; Claude is the local stub.
       const run = await request.post("/api/hub/events/photos", { headers: { authorization: `Bearer ${HUB_E2E_EVENTS_TOKEN}` } });
       expect(run.status()).toBe(200);
       expect((await run.json()).labeled).toContain(assetId);

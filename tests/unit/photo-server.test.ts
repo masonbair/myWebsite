@@ -39,7 +39,7 @@ function fakeStore(rows: Record<string, { hidden: boolean; bytes?: Uint8Array }>
 const PUBLIC = { includeHidden: false, cacheControl: "public, max-age=300, s-maxage=300" };
 
 describe("servePhoto", () => {
-  it("serves a visible photo as AVIF with no GPS EXIF, XMP or ICC left in it", async () => {
+  it("serves a visible photo as WebP with no GPS EXIF, XMP or ICC left in it", async () => {
     const input = await jpegWithLocation();
     expect(contains(input, "Exif\0\0")).toBe(true);
     expect(contains(input, "GPS")).toBe(true);
@@ -48,17 +48,19 @@ describe("servePhoto", () => {
     const res = await servePhoto("abc", null, { ...PUBLIC, store: () => store });
 
     expect(res.status).toBe(200);
-    expect(res.headers.get("content-type")).toBe("image/avif");
+    expect(res.headers.get("content-type")).toBe("image/webp");
     expect(res.headers.get("cache-control")).toBe("public, max-age=300, s-maxage=300");
     expect(downloads).toEqual(["collector/abc.jpg"]);
     const out = new Uint8Array(await res.arrayBuffer());
-    expect(Buffer.from(out.subarray(4, 12)).toString("latin1")).toBe("ftypavif");
+    expect(Buffer.from(out.subarray(8, 12)).toString("latin1")).toBe("WEBP");
+    expect(contains(out, "ICCP")).toBe(false);
+    expect(contains(out, "XMP ")).toBe(false);
     expect(contains(out, "Exif\0\0")).toBe(false);
     expect(contains(out, "GPS")).toBe(false);
     expect(contains(out, "ICC_PROFILE")).toBe(false);
     expect(contains(out, "ns.adobe.com")).toBe(false);
     const meta = await sharp(Buffer.from(out)).metadata();
-    expect(meta.format).toBe("heif");
+    expect(meta.format).toBe("webp");
     expect(meta.exif).toBeUndefined();
     expect(meta.xmp).toBeUndefined();
     expect(meta.icc).toBeUndefined();

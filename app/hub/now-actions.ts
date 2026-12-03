@@ -2,9 +2,10 @@
 
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { dangerouslyDeleteByTag } from "@vercel/functions";
 import { revalidatePath } from "next/cache";
 import { requireOwner } from "@/lib/auth/require-owner";
-import { ASSET_ID } from "@/lib/collector-photos";
+import { ASSET_ID, photoCacheTag } from "@/lib/collector-photos";
 import { NowInputError, parseBakeInput, privacyRow } from "@/lib/hub/now-input";
 import { readNowRows, type NowRows } from "@/lib/now";
 import { serviceClient, sessionClient } from "@/lib/supabase/server";
@@ -73,6 +74,8 @@ export async function setPhotoHiddenAction(assetId: string, hidden: boolean): Pr
   const { data, error } = await (await sessionClient()).rpc(RPC.setPhotoHidden, { p_asset_id: assetId, p_hidden: hidden });
   if (error) return { ok: false, error: "Could not save. Try again." };
   if (data !== true) return { ok: false, error: "That photo is not in the database." };
+  // Delete, not invalidate: an invalidated entry is served once more while it refreshes, which would show a hidden photo.
+  if (hidden) await dangerouslyDeleteByTag(photoCacheTag(assetId));
   refreshPhotos();
   return { ok: true };
 }

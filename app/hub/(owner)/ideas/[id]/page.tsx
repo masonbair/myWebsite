@@ -18,7 +18,7 @@ import { timeAgo } from "@/lib/time";
 export const metadata = { title: "Idea" };
 
 const STATUS_NOTES: Partial<Record<ReviewStatus, string>> = {
-  waiting: "The ideas job checks every 15 minutes.",
+  waiting: "The ideas job checks once an hour.",
   working: "Claude is reviewing it now.",
   failed: "It failed twice. Review again to retry.",
   paused: "This month's review budget is used up. It continues next month or when the cap goes up.",

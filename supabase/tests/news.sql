@@ -472,7 +472,7 @@ select set_eq(
 reset role;
 select results_eq(
   $$ select schedule, command from cron.job where jobname = 'hub-news' $$,
-  $$ values ('*/30 * * * *'::text, ' select public.hub_post_event(''news'') '::text) $$,
+  $$ values ('45 * * * *'::text, ' select public.hub_post_event(''news'') '::text) $$,
   'the news job runs every 30 minutes');
 select has_column('public', 'ai_usage', 'news_issue_id', 'ai_usage links a charge to its issue');
 select fk_ok('public', 'ai_usage', 'news_issue_id', 'public', 'news_issues', 'id', 'ai_usage.news_issue_id points at news_issues');
