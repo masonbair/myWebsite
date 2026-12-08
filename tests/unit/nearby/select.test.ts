@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import type { Event } from "@/lib/nearby/event";
 import { parseEvents } from "@/lib/nearby/event";
 import { pingBody, MAX_BYTES } from "@/lib/nearby/format";
-import { markSent, pickDaily, pickWeekly } from "@/lib/nearby/select";
+import { capPicks, markSent, pickDaily, pickWeekly } from "@/lib/nearby/select";
 
 const TODAY = "2026-11-22";
 const ev = (over: Partial<Event> = {}): Event => ({
@@ -110,4 +110,20 @@ test("two listings of the same day, time and venue count once", () => {
   expect(pickWeekly([c, d], {}, "LA", TODAY).length).toBe(1);
   const yoga = ev({ title: "Sunset yoga", url: "https://lu.ma/yoga", date: "2026-11-23", venue: "The Lincoln, Los Angeles (Venice area)" });
   expect(pickWeekly([c, yoga], {}, "LA", TODAY).length, "different event, same time").toBe(2);
+});
+
+test("capPicks takes one event per group in turn and stops at the topic cap", () => {
+  const club = (n: number) => ev({ title: `club ${n}`, topic: "moving", url: `https://www.meetup.com/queer-crush-la/events/${n}/` });
+  const other = (n: number) => ev({ title: `other ${n}`, topic: "moving", url: `https://lu.ma/run-${n}` });
+  const picked = capPicks([club(1), club(2), club(3), other(1), other(2)], 3);
+  expect(picked.map((e) => e.title)).toEqual(["club 1", "other 1", "other 2"]);
+  expect(capPicks([club(1), club(2), club(3)], 2).map((e) => e.title)).toEqual(["club 1", "club 2"]);
+  expect(capPicks([club(1), other(1), ev({ topic: "tech", url: "https://lu.ma/t" })], 5, 2)).toHaveLength(2);
+});
+
+test("daily stays quiet when another source sends an event already sent, under a new link or reworded name", () => {
+  const seen = markSent({}, [ev({ title: "LA AI & Tech Mixer", url: "https://www.eventbrite.com/e/mixer-1" })], "LA", TODAY);
+  const otherSite = ev({ title: "LA AI & Tech Mixer", url: "https://allevents.in/los-angeles/mixer/1" });
+  const nowRepeating = ev({ title: "LA AI and Tech Mixer!", url: "https://www.eventbrite.com/e/mixer-1", recurring: "every Monday" });
+  expect(pickDaily([otherSite, nowRepeating], seen, "LA", "2026-11-23")).toEqual([]);
 });
