@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { pastPlaces } from "@/content/places";
 import { formatLocation } from "@/lib/location";
 import { loadNow, parseNow, readNow } from "@/lib/now";
 
@@ -80,7 +81,7 @@ describe("parseNow", () => {
 describe("loadNow", () => {
   const file = parseNow({
     place: { city: "Lisbon", region: "Lisboa", country: "Portugal", updatedAt: "2026-10-01T00:00:00Z" },
-    countriesVisited: 23,
+    countriesVisited: new Set(pastPlaces.map((p) => p.country)).size,
     bake: { name: "Focaccia", bakedAt: "2026-10-02T00:00:00Z" },
     photos: [{ src: "/misc/a.webp", alt: "a" }],
   });

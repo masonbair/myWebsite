@@ -5,7 +5,9 @@ import { Tile } from "@/components/board/Tile";
 import { buttonBubble, focusRingOnColor, stickerButtonShape, tag } from "@/components/ui/sticker";
 import { siteUrl } from "@/content/site";
 import { PERSON_ID } from "@/lib/jsonld";
+import { WorldMap } from "@/components/places/WorldMap";
 import { hasVisited, loadPlaceStats, timeSpent, topCities, type VisitAnswer } from "@/lib/places";
+import { worldMapData } from "@/lib/world-map";
 
 const TITLE = "Places I have been";
 const DESCRIPTION = "Every country I have been to, the cities I have spent the most time in, and a box to ask if I have been somewhere.";
@@ -41,6 +43,9 @@ export default async function PlacesPage({ searchParams }: PageProps<"/places">)
   const stats = await loadPlaceStats();
   const answer = asked ? hasVisited(stats, asked) : null;
   const top = topCities(stats);
+  const map = worldMapData(stats);
+  const europe = worldMapData(stats, "europe");
+  const showEurope = europe.countries.some((c) => c.visited);
   const counts = [
     { label: "Countries", value: stats.countries.length },
     { label: "Cities", value: stats.cities.length },
@@ -102,6 +107,25 @@ export default async function PlacesPage({ searchParams }: PageProps<"/places">)
             </Tile>
           </section>
         </div>
+
+        <section aria-labelledby="map-title" className="lg:col-span-12">
+          <Tile core="bg-surface p-5 md:p-10">
+            <h2 id="map-title" className="text-3xl leading-none font-bold tracking-[-0.04em] text-ink">
+              Map
+            </h2>
+            <div className="mt-5 md:mt-8">
+              <WorldMap map={map} label="World map" />
+            </div>
+            {showEurope && (
+              <>
+                <h3 className="mt-10 text-xl leading-none font-bold tracking-[-0.03em] text-ink">Europe up close</h3>
+                <div className="mx-auto mt-4 max-w-3xl">
+                  <WorldMap map={europe} label="Map of Europe" />
+                </div>
+              </>
+            )}
+          </Tile>
+        </section>
 
         {top.length > 0 && (
           <section aria-labelledby="top-title" className="lg:col-span-5">
