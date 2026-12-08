@@ -27,6 +27,7 @@ export const pastPlaces: PastPlace[] = [
       "Pittsburgh",
       "Buffalo",
       "Detroit",
+      "Puerto Rico",
     ],
   },
   { country: "Canada", cities: ["Toronto", "Ottawa", "Montreal"] },
@@ -44,7 +45,6 @@ export const pastPlaces: PastPlace[] = [
     cities: ["Lake Atitlán", "Antigua", "Flores", "Semuc Champey"],
   },
   { country: "Bahamas", cities: ["Nassau"] },
-  { country: "Puerto Rico" },
   { country: "Japan", cities: ["Tokyo", "Osaka", "Kyoto", "Nara", "Hakone"] },
   {
     country: "Estonia",

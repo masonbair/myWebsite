@@ -119,6 +119,6 @@ it("past places use the same country names the phone sends", () => {
   expect(pastPlaces.filter((p) => !names.has(p.country))).toEqual([]);
 });
 
-it("lists Mason's 25 past countries", () => {
-  expect(new Set(pastPlaces.map((p) => p.country)).size).toBe(25);
+it("lists Mason's 24 past countries", () => {
+  expect(new Set(pastPlaces.map((p) => p.country)).size).toBe(24);
 });
