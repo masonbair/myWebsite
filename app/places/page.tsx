@@ -60,9 +60,6 @@ export default async function PlacesPage({ searchParams }: PageProps<"/places">)
         <div className="lg:col-span-7">
           <Tile core="flex h-full flex-col bg-surface p-7 md:p-12">
             <h1 className="max-w-[16ch] text-5xl leading-[0.95] font-bold tracking-[-0.04em] text-ink md:text-6xl">{TITLE}</h1>
-            <p className="mt-6 max-w-[52ch] text-lg leading-relaxed text-mute">
-              My phone logs the city I am in. A place counts once I have stayed there 5 hours or more, so layovers do not. Places from before the phone are added by hand.
-            </p>
             <dl className="mt-auto flex flex-wrap gap-x-12 gap-y-4 pt-10">
               {counts.map(({ label, value }) => (
                 <div key={label}>
