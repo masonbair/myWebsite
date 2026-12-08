@@ -7,6 +7,7 @@ import { feature } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
 import world from "world-atlas/countries-110m.json";
 import world50 from "world-atlas/countries-50m.json";
+import { extraCityPoints } from "@/content/places";
 import { norm, type PlaceStats } from "./places";
 
 /** Natural Earth shapes (public domain, via world-atlas). Tiny states such as Andorra or Malta are not in the world map. */
@@ -111,6 +112,8 @@ function cityPoint(city: string, country: string): [number, number] | null {
     }
     cityIndex = new Map([...best].map(([k, v]) => [k, v.at]));
   }
+  const listed = extraCityPoints[`${city}|${country}`];
+  if (listed) return listed;
   const code = countryCodes.get(norm(country));
   // A territory listed as a city of its owner (Gibraltar under the UK) is filed under its own code.
   const ownCode = countryCodes.get(norm(city));
