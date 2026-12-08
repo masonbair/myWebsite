@@ -8,7 +8,8 @@ permissions:
 
 jobs:
   ping:
-    if: github.event.deployment_status.state == 'success' && github.event.deployment_status.environment == 'Production'
+    # Vercel names the environment after the project; Unfaded deploys from this repo too and must not ping masonbair.com.
+    if: github.event.deployment_status.state == 'success' && github.event.deployment_status.environment == 'Production – my-website'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
