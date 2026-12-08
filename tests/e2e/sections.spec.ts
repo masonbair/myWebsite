@@ -68,6 +68,6 @@ test("ended roles are in the past and copy is current", async ({ request }) => {
   expect(html).toContain("August 2025 to May 2026");
   expect(html).toContain("May 2025 to May 2026");
   expect(html).toContain("Hackathons and side projects");
-  expect(html).toContain("digital nomad (23 countries so far)");
+  expect(html).toContain("digital nomad (25 countries so far)");
   expect(html).not.toContain("21 countries");
 });
