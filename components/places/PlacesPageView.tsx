@@ -12,17 +12,6 @@ const sectionTitle = "text-3xl leading-none font-bold tracking-[-0.04em]";
 
 const panel = `rounded-[18px] border-2 border-line/80 bg-surface p-4 md:p-8 shadow-[0_0_28px_color-mix(in_oklab,var(--color-accent)_35%,transparent),5px_5px_0_var(--color-line)]`;
 
-function SectionHeading({ id, title, sub }: { id: string; title: string; sub: string }) {
-  return (
-    <div className="text-center">
-      <h2 id={id} className="text-4xl leading-tight font-medium tracking-[-0.03em] text-ink md:text-5xl">
-        {title}
-      </h2>
-      <p className="mt-2 text-base text-mute">{sub}</p>
-    </div>
-  );
-}
-
 /** Centered title, counts and question box, glowing map panels, then the top five, country stickers and every city. */
 export function PlacesPageView({ title, view }: { title: string; view: PlacesView }) {
   return (
@@ -61,18 +50,20 @@ export function PlacesPageView({ title, view }: { title: string; view: PlacesVie
         <section aria-label="World map" className={panel}>
           <WorldMap map={view.map} label="World map" />
         </section>
-      </div>
 
-      {view.europe && (
-        <section aria-labelledby="europe-title" className="flex flex-col gap-12">
-          <SectionHeading id="europe-title" title="Europe up close" sub="Most of my cities are here." />
-          <div className={panel}>
-            <div className="mx-auto max-w-3xl">
-              <WorldMap map={view.europe} label="Map of Europe" />
+        {view.europe && (
+          <section aria-labelledby="europe-title" className="mt-4 flex flex-col gap-6">
+            <h2 id="europe-title" className="text-center text-4xl leading-tight font-medium tracking-[-0.03em] text-ink md:text-5xl">
+              Europe up close
+            </h2>
+            <div className={panel}>
+              <div className="mx-auto max-w-3xl">
+                <WorldMap map={view.europe} label="Map of Europe" />
+              </div>
             </div>
-          </div>
-        </section>
-      )}
+          </section>
+        )}
+      </div>
 
       {view.top.length > 0 && (
         <section aria-labelledby="top-title">
