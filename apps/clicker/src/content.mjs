@@ -4,7 +4,6 @@ export const GAME = {
   domain: 'unfaded.masonbair.com',
   status: 'Coming soon',
   platforms: 'Android first. iPhone after.',
-  firstPlatform: 'Android first',
 };
 
 export const LINKS = {
@@ -26,8 +25,6 @@ export const COPY = {
     'A small, quiet game for your phone. Tap a grey Orb for Glow, and bit by bit, color finds its way back into a grey world. Coming soon to Android.',
   heroTitle: 'A grey Orb.',
   heroTitleStrong: 'Tap it.',
-  heroLede:
-    'A small, quiet game for your phone. Tap the Orb for Glow. Bit by bit, color finds its way back into a grey world.',
   cards: [
     { label: 'What it is', title: 'A clicker you can sit with', body: 'Tap and hold the Orb to make Glow. Spend it on small helpers that make more Glow while you rest.', dot: 'mint' },
     { label: 'The idea', title: 'It starts with nothing', body: 'No color. One lonely music box. One grey Orb. Everything you see after that, you earned.', dot: 'pink' },
