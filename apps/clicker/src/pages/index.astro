@@ -42,8 +42,10 @@ const structuredData = {
 
     <main class="wrap-main">
       <section class="hero" id="game" aria-labelledby="hero-title">
-        <span class="sticker">{GAME.name} · {GAME.status.toLowerCase()}</span>
-        <p class="count" aria-hidden="true"><b data-glow>0</b><span>GLOW</span></p>
+        <div class="hero-top">
+          <span class="sticker">{GAME.name} · {GAME.status.toLowerCase()}</span>
+          <p class="count" aria-hidden="true"><b data-glow>0</b><span>GLOW</span></p>
+        </div>
         <div class="orbwrap">
           <span class="halo" aria-hidden="true"></span>
           <button class="orb" type="button" aria-label={COPY.orbLabel} data-orb></button>
