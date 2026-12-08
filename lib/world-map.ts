@@ -112,7 +112,9 @@ function cityPoint(city: string, country: string): [number, number] | null {
     cityIndex = new Map([...best].map(([k, v]) => [k, v.at]));
   }
   const code = countryCodes.get(norm(country));
-  return code ? (cityIndex.get(`${norm(city)}|${code}`) ?? null) : null;
+  // A territory listed as a city of its owner (Gibraltar under the UK) is filed under its own code.
+  const ownCode = countryCodes.get(norm(city));
+  return (code && cityIndex.get(`${norm(city)}|${code}`)) || (ownCode && cityIndex.get(`${norm(city)}|${ownCode}`)) || null;
 }
 
 export type MapStar = { city: string; country: string; x: number; y: number };

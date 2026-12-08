@@ -1,3 +1,4 @@
+import { tag } from "@/components/ui/sticker";
 import type { WorldMapData } from "@/lib/world-map";
 
 // A five-point star in a 24-unit box.
@@ -31,13 +32,17 @@ export function WorldMap({ map, label }: { map: WorldMapData; label: string }) {
           {map.stars.map((s) => (
             <li
               key={`${s.city}|${s.country}`}
-              title={`${s.city}, ${s.country}`}
-              className="pointer-events-auto absolute size-3.5 -translate-x-1/2 -translate-y-1/2 md:size-[18px]"
+              className="group pointer-events-auto absolute size-3.5 -translate-x-1/2 -translate-y-1/2 hover:z-10 md:size-[18px]"
               style={{ left: pct(s.x, map.width), top: pct(s.y, map.height) }}
             >
               <svg viewBox="0 0 24 24" className="size-full overflow-visible drop-shadow-[1px_1px_0_var(--color-night)]">
                 <path d={STAR} className="fill-tea stroke-night stroke-[2] [stroke-linejoin:round]" />
               </svg>
+              <span
+                className={`${tag} pointer-events-none absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 border-line bg-surface text-xs text-ink opacity-0 shadow-tile transition-opacity duration-150 group-hover:opacity-100 motion-reduce:transition-none`}
+              >
+                {s.city}, {s.country}
+              </span>
             </li>
           ))}
         </ul>
