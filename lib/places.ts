@@ -1,5 +1,6 @@
 import { unstable_cache } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import countryNames from "@/apps/collector/src/place/countries.json";
 import { pastPlaces, type PastPlace } from "@/content/places";
 import { hasDatabase } from "@/lib/photos/placed";
 import { serviceClient } from "@/lib/supabase/server";
@@ -123,6 +124,28 @@ const COUNTRY_ALIASES: Record<string, string> = {
   korea: "south korea",
 };
 const countryKey = (s: string) => COUNTRY_ALIASES[norm(s)] ?? norm(s);
+
+const countryCodes = new Map(Object.entries(countryNames as Record<string, string>).map(([code, name]) => [countryKey(name), code]));
+
+/** The country's flag emoji, or "" when its name isn't in the phone's country list. */
+export function flagOf(country: string): string {
+  const code = countryCodes.get(countryKey(country));
+  return code ? String.fromCodePoint(...[...code].map((c) => 0x1f1a5 + c.charCodeAt(0))) : "";
+}
+
+export type CountryGroup = { country: string; flag: string; cities: string[] };
+
+/** Every country, A to Z, with its cities A to Z. */
+export function citiesByCountry(stats: PlaceStats): CountryGroup[] {
+  return stats.countries.map(({ country }) => ({
+    country,
+    flag: flagOf(country),
+    cities: stats.cities
+      .filter((c) => countryKey(c.country) === countryKey(country))
+      .map((c) => c.city)
+      .sort((a, b) => a.localeCompare(b)),
+  }));
+}
 
 export type VisitAnswer =
   | { kind: "country"; country: CountryStat }

@@ -102,3 +102,26 @@ export const pastPlaces: PastPlace[] = [
 
 /** Countries on the list above; the site never shows fewer than this. */
 export const pastCountryCount = new Set(pastPlaces.map((p) => p.country)).size;
+
+/** Map spots, as [longitude, latitude], for listed places the phone's city table lacks or spells differently. */
+export const extraCityPoints: Record<string, [number, number]> = {
+  "Antigua|Guatemala": [-90.73, 14.56],
+  "Bruges|Belgium": [3.22, 51.21],
+  "Bugøynes|Norway": [29.65, 69.97],
+  "Caminito del Rey|Spain": [-4.79, 36.93],
+  "Cologne|Germany": [6.96, 50.94],
+  "Grand Canyon|United States": [-112.14, 36.05],
+  "Hakone|Japan": [139.11, 35.23],
+  "Lake Atitlán|Guatemala": [-91.2, 14.69],
+  "Matsi|Estonia": [23.74, 58.34],
+  "Nara|Japan": [135.8, 34.69],
+  "New York|United States": [-74.01, 40.71],
+  "Obzor|Bulgaria": [27.88, 42.82],
+  "Puerto Rico|United States": [-66.11, 18.47],
+  "Saaremaa|Estonia": [22.49, 58.25],
+  "Saariselkä|Finland": [27.41, 68.42],
+  "Semuc Champey|Guatemala": [-89.96, 15.53],
+  "Seville|Spain": [-5.98, 37.39],
+  "Valga|Estonia": [26.05, 57.78],
+  "Valka|Latvia": [26.02, 57.78],
+};

@@ -10,6 +10,12 @@ const stats = (countries: string[], cities: [string, string][] = []): PlaceStats
 });
 
 describe("worldMapData", () => {
+  it("stars every city on Mason's list", () => {
+    const listed = buildPlaceStats([], pastPlaces, Date.now());
+    const starred = new Set(worldMapData(listed).stars.map((s) => `${s.city}|${s.country}`));
+    expect(listed.cities.map((c) => `${c.city}|${c.country}`).filter((k) => !starred.has(k))).toEqual([]);
+  });
+
   it("fills in every country on Mason's list", () => {
     const map = worldMapData(buildPlaceStats([], pastPlaces, Date.now()));
     expect(map.countries.filter((c) => c.visited)).toHaveLength(pastPlaces.length);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import countryNames from "@/apps/collector/src/place/countries.json";
 import { pastPlaces } from "@/content/places";
-import { buildPlaceStats, hasVisited, toStays, topCities, type Ping } from "@/lib/places";
+import { buildPlaceStats, citiesByCountry, flagOf, hasVisited, toStays, topCities, type Ping } from "@/lib/places";
 
 const H = 60 * 60_000;
 const T0 = Date.parse("2026-03-01T00:00:00Z");
@@ -127,4 +127,18 @@ it("past places use the same country names the phone sends", () => {
 
 it("lists Mason's 23 past countries", () => {
   expect(new Set(pastPlaces.map((p) => p.country)).size).toBe(23);
+});
+
+describe("citiesByCountry", () => {
+  it("groups cities under their country, both A to Z, with the country's flag", () => {
+    const stats = buildPlaceStats([], [{ country: "Spain", cities: ["Seville", "Madrid"] }, { country: "Estonia" }], Date.now());
+    expect(citiesByCountry(stats)).toEqual([
+      { country: "Estonia", flag: "🇪🇪", cities: [] },
+      { country: "Spain", flag: "🇪🇸", cities: ["Madrid", "Seville"] },
+    ]);
+  });
+
+  it("finds a flag for every listed country", () => {
+    expect(pastPlaces.filter((p) => flagOf(p.country) === "").map((p) => p.country)).toEqual([]);
+  });
 });
