@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { JetBrains_Mono, Schibsted_Grotesk } from "next/font/google";
 import { Nav } from "@/components/Nav";
 import { PublicOnly } from "@/components/PublicOnly";
-import now from "@/content/now.json";
+import { pastCountryCount } from "@/content/places";
 import { role, roleLower, siteUrl } from "@/content/site";
 import "./globals.css";
 
@@ -12,7 +12,7 @@ const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrai
 const title = `Mason Bair | ${role.title} & Digital Nomad`;
 
 const description =
-  `My name is Mason Bair. I am a ${roleLower} at ${role.employer}. I am a digital nomad (${now.countriesVisited} countries so far) and I bake with honey instead of sugar.`;
+  `My name is Mason Bair. I am a ${roleLower} at ${role.employer}. I am a digital nomad (${pastCountryCount} countries so far) and I bake with honey instead of sugar.`;
 
 // Share images come from the opengraph-image files, so none are listed here.
 export const metadata: Metadata = {

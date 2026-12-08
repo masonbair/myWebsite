@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { pastPlaces } from "@/content/places";
+import { pastCountryCount, pastPlaces } from "@/content/places";
 import { formatLocation } from "@/lib/location";
 import { loadNow, parseNow, readNow } from "@/lib/now";
 
@@ -105,7 +105,7 @@ describe("loadNow", () => {
   it("returns content/now.json when no database is configured", async () => {
     vi.stubEnv("SUPABASE_URL", "");
     vi.stubEnv("NOW_FIXTURE", "");
-    expect(await loadNow()).toEqual(await readNow());
+    expect(await loadNow()).toEqual({ ...(await readNow()), countriesVisited: pastCountryCount });
   });
 
   it("falls back to the file when the database errors", async () => {

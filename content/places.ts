@@ -62,7 +62,7 @@ export const pastPlaces: PastPlace[] = [
   { country: "Finland", cities: ["Helsinki", "Rovaniemi", "Saariselkä"] },
   { country: "Sweden", cities: ["Stockholm"] },
   { country: "Norway", cities: ["Bugøynes"] },
-  { country: "United Kingdom", cities: ["London"] },
+  { country: "United Kingdom", cities: ["London", "Gibraltar"] },
   { country: "Denmark", cities: ["Copenhagen"] },
   { country: "Latvia", cities: ["Riga", "Valka"] },
   {
@@ -98,5 +98,7 @@ export const pastPlaces: PastPlace[] = [
       "Barcelona",
     ],
   },
-  { country: "Gibraltar" },
 ];
+
+/** Countries on the list above; the site never shows fewer than this. */
+export const pastCountryCount = new Set(pastPlaces.map((p) => p.country)).size;

@@ -45,6 +45,12 @@ describe("buildPlaceStats", () => {
     expect(stats.cities.map((c) => c.city)).toEqual(["Lisbon"]);
   });
 
+  it("counts a territory as part of the country that owns it", () => {
+    const stats = buildPlaceStats([ping(0, "San Juan", "Puerto Rico"), ping(6, "San Juan", "Puerto Rico")], [], T0 + 6 * H);
+    expect(stats.countries.map((c) => c.country)).toEqual(["United States"]);
+    expect(stats.cities.map((c) => [c.city, c.country])).toEqual([["San Juan", "United States"]]);
+  });
+
   it("counts a private place's country but never its city", () => {
     const stats = buildPlaceStats(
       [ping(0, null, "United States", true), ping(6, null, "United States", true), ping(7, "Lisbon", "Portugal"), ping(13, "Lisbon", "Portugal")],
@@ -119,6 +125,6 @@ it("past places use the same country names the phone sends", () => {
   expect(pastPlaces.filter((p) => !names.has(p.country))).toEqual([]);
 });
 
-it("lists Mason's 24 past countries", () => {
-  expect(new Set(pastPlaces.map((p) => p.country)).size).toBe(24);
+it("lists Mason's 23 past countries", () => {
+  expect(new Set(pastPlaces.map((p) => p.country)).size).toBe(23);
 });

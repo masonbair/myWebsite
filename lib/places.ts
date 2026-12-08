@@ -17,6 +17,27 @@ export type CityStat = { city: string; country: string; ms: number; stays: numbe
 export type CountryStat = { country: string; lastSeen: string | null };
 export type PlaceStats = { countries: CountryStat[]; cities: CityStat[] };
 
+// The phone's lookup names these as countries; Mason counts them as part of the country that owns them.
+const TERRITORY_OWNERS: Record<string, string> = {
+  "puerto rico": "United States",
+  guam: "United States",
+  "u.s. virgin islands": "United States",
+  "united states virgin islands": "United States",
+  "american samoa": "United States",
+  "northern mariana islands": "United States",
+  gibraltar: "United Kingdom",
+  bermuda: "United Kingdom",
+  "cayman islands": "United Kingdom",
+  "british virgin islands": "United Kingdom",
+  "turks and caicos islands": "United Kingdom",
+  anguilla: "United Kingdom",
+  montserrat: "United Kingdom",
+  "falkland islands": "United Kingdom",
+  "isle of man": "United Kingdom",
+  jersey: "United Kingdom",
+  guernsey: "United Kingdom",
+};
+
 export const norm = (s: string) =>
   s
     .normalize("NFD")
@@ -51,8 +72,10 @@ const iso = (ms: number) => new Date(ms).toISOString();
 export function buildPlaceStats(pings: Ping[], past: PastPlace[], now: number): PlaceStats {
   const countries = new Map<string, CountryStat>();
   const cities = new Map<string, CityStat>();
-  for (const s of toStays(pings, now)) {
-    if (s.end - s.start < MIN_STAY_MS) continue;
+  for (const stay of toStays(pings, now)) {
+    if (stay.end - stay.start < MIN_STAY_MS) continue;
+    const owner = TERRITORY_OWNERS[norm(stay.country)];
+    const s = owner ? { ...stay, country: owner } : stay;
     const seen = iso(s.end);
     countries.set(norm(s.country), { country: s.country, lastSeen: seen });
     if (!s.city) continue;

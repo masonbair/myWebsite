@@ -1,4 +1,4 @@
-import now from "./now.json";
+import { pastCountryCount } from "./places";
 import { contact, role, roleLower } from "./site";
 
 // The booking URL lives only here.
@@ -70,7 +70,7 @@ export const coffee: {
     { icon: "globe", label: "AI around the world", detail: "How people in different countries are building with AI and using it." },
     { icon: "cpu", label: "Tech", detail: "New tools, side projects, and whatever you are excited about right now." },
     { icon: "storefront", label: "Running your own business", detail: "I want to learn more here. If you have started something, I would love to hear how." },
-    { icon: "plane", label: "Travel", detail: `Working from the road, ${now.countriesVisited} countries in.` },
+    { icon: "plane", label: "Travel", detail: `Working from the road, ${pastCountryCount} countries in.` },
     { icon: "sneaker", label: "Running and baking", detail: "Favorite routes, races, and recipes worth trying." },
   ],
   audience: "Anyone with something interesting to share. No agenda needed, a question or a story is plenty.",
