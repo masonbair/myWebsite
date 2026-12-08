@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { JsonLd } from "@/components/JsonLd";
 import { siteUrl } from "@/content/site";
 import { PERSON_ID } from "@/lib/jsonld";
-import { PlacesDesignA } from "@/components/places/PlacesDesignA";
-import { PlacesDesignB } from "@/components/places/PlacesDesignB";
+import { PlacesPageView } from "@/components/places/PlacesPageView";
 import type { PlacesView } from "@/components/places/view";
 import { citiesByCountry, hasVisited, loadPlaceStats, timeSpent, topCities, type VisitAnswer } from "@/lib/places";
 import { worldMapData } from "@/lib/world-map";
@@ -37,7 +36,7 @@ function answerText(a: VisitAnswer): string {
 }
 
 export default async function PlacesPage({ searchParams }: PageProps<"/places">) {
-  const { q, design } = await searchParams;
+  const { q } = await searchParams;
   const asked = typeof q === "string" ? q.slice(0, 100) : "";
   const stats = await loadPlaceStats();
   const answer = asked ? hasVisited(stats, asked) : null;
@@ -52,14 +51,13 @@ export default async function PlacesPage({ searchParams }: PageProps<"/places">)
     map: worldMapData(stats),
     europe: europe.countries.some((c) => c.visited) ? europe : null,
   };
-  const Design = design === "b" ? PlacesDesignB : PlacesDesignA;
 
   return (
     <>
       <JsonLd
         data={{ "@context": "https://schema.org", "@type": "WebPage", url: `${siteUrl}/places`, name: TITLE, description: DESCRIPTION, about: { "@id": PERSON_ID } }}
       />
-      <Design title={TITLE} view={view} designParam={design === "b" ? "b" : undefined} />
+      <PlacesPageView title={TITLE} view={view} />
     </>
   );
 }

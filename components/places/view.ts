@@ -12,5 +12,3 @@ export type PlacesView = {
   map: WorldMapData;
   europe: WorldMapData | null;
 };
-
-export type PlacesDesignProps = { title: string; view: PlacesView; designParam?: "b" };
