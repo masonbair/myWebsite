@@ -23,3 +23,10 @@ test("country stamp on the board links to the places page", async ({ page }) => 
   await page.getByRole("link", { name: /countries: see the places I have been/ }).click();
   await expect(page).toHaveURL(/\/places$/);
 });
+
+test("clicking anywhere on the where-I-am tile opens the places page", async ({ page }) => {
+  await page.goto("/");
+  // Top-left corner, away from the stamp, where the tile only shows its prompt and text.
+  await page.locator("[data-tile-link]").click({ position: { x: 24, y: 24 } });
+  await expect(page).toHaveURL(/\/places$/);
+});
