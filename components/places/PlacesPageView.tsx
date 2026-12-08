@@ -27,39 +27,41 @@ function SectionHeading({ id, title, sub }: { id: string; title: string; sub: st
 export function PlacesPageView({ title, view }: { title: string; view: PlacesView }) {
   return (
     <main className="mx-auto flex w-full max-w-[1366px] flex-col gap-24 px-4 pt-28 pb-24 md:gap-28 md:px-8">
-      <header className="flex flex-col items-center text-center">
-        <h1 className="text-5xl leading-[1.08] font-medium tracking-[-0.03em] text-ink md:text-7xl">{title}</h1>
-        <dl className="mt-9 flex gap-11">
-          {[
-            { label: "Countries", value: view.countryCount },
-            { label: "Cities", value: view.cityCount },
-          ].map(({ label, value }) => (
-            <div key={label} className="flex flex-col-reverse items-center">
-              <dt className="text-sm text-mute">{label}</dt>
-              <dd className="font-mono text-[28px] leading-tight font-medium tracking-tight text-line">{value}</dd>
+      <div className="flex flex-col gap-8">
+        <header className="flex flex-col items-center text-center">
+          <h1 className="text-5xl leading-[1.08] font-medium tracking-[-0.03em] text-ink md:text-7xl">{title}</h1>
+          <dl className="mt-9 flex gap-11">
+            {[
+              { label: "Countries", value: view.countryCount },
+              { label: "Cities", value: view.cityCount },
+            ].map(({ label, value }) => (
+              <div key={label} className="flex flex-col-reverse items-center">
+                <dt className="text-sm text-mute">{label}</dt>
+                <dd className="font-mono text-[28px] leading-tight font-medium tracking-tight text-line">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <section aria-label="Have I been to…?" className="mt-14 w-[424px] max-w-full">
+            <div className={`-rotate-[0.4deg] rounded-[18px] border-2 border-line/85 bg-surface p-3.5 shadow-[0_0_28px_color-mix(in_oklab,var(--color-accent)_35%,transparent),5px_5px_0_var(--color-line)]`}>
+              <AskForm
+                asked={view.asked}
+                className="flex min-h-[50px] items-center gap-2 rounded-[10px] bg-canvas py-1 pr-1 pl-3.5"
+                inputClass={`min-w-0 flex-1 rounded-sm bg-transparent text-lg text-ink placeholder:text-mute ${focusRing}`}
+                buttonClass={`min-h-11 rounded-[10px] border border-line/20 bg-canvas px-5 text-lg text-line transition-colors hover:bg-line hover:text-surface motion-reduce:transition-none ${focusRing}`}
+                button="Ask"
+              />
             </div>
-          ))}
-        </dl>
-        <section aria-label="Have I been to…?" className="mt-14 w-[424px] max-w-full">
-          <div className={`-rotate-[0.4deg] rounded-[18px] border-2 border-line/85 bg-surface p-3.5 shadow-[0_0_28px_color-mix(in_oklab,var(--color-accent)_35%,transparent),5px_5px_0_var(--color-line)]`}>
-            <AskForm
-              asked={view.asked}
-              className="flex min-h-[50px] items-center gap-2 rounded-[10px] bg-canvas py-1 pr-1 pl-3.5"
-              inputClass={`min-w-0 flex-1 rounded-sm bg-transparent text-lg text-ink placeholder:text-mute ${focusRing}`}
-              buttonClass={`min-h-11 rounded-[10px] border border-line/20 bg-canvas px-5 text-lg text-line transition-colors hover:bg-line hover:text-surface motion-reduce:transition-none ${focusRing}`}
-              button="Ask"
-            />
-          </div>
-          <p className="mt-3 text-xs text-mute">Have I been to…? Try a city or a country.</p>
-          <p role="status" className="mt-4 min-h-[1lh] text-lg leading-snug font-medium text-ink">
-            {view.answer}
-          </p>
-        </section>
-      </header>
+            <p className="mt-3 text-xs text-mute">Try a city or a country, like Lisbon or Japan.</p>
+            <p role="status" className="mt-4 min-h-[1lh] text-lg leading-snug font-medium text-ink">
+              {view.answer}
+            </p>
+          </section>
+        </header>
 
-      <section aria-label="World map" className={panel}>
-        <WorldMap map={view.map} label="World map" />
-      </section>
+        <section aria-label="World map" className={panel}>
+          <WorldMap map={view.map} label="World map" />
+        </section>
+      </div>
 
       {view.europe && (
         <section aria-labelledby="europe-title" className="flex flex-col gap-12">

@@ -19,7 +19,7 @@ export function AskForm({
       <label htmlFor="place-q" className="sr-only">
         A city or country
       </label>
-      <input id="place-q" name="q" defaultValue={asked} maxLength={100} placeholder="Lisbon, or Japan" autoComplete="off" className={inputClass} />
+      <input id="place-q" name="q" defaultValue={asked} maxLength={100} placeholder="Have I been to…?" autoComplete="off" className={inputClass} />
       <button type="submit" className={buttonClass}>
         {button}
       </button>
