@@ -12,7 +12,11 @@ const nextConfig: NextConfig = {
     remotePatterns: [{ protocol: "https", hostname: "a.ltrbxd.com", pathname: "/resized/film-poster/**", search: "" }],
   },
   // Vercel serves public/ from the CDN, not the function, so /hub/now's bake action needs /misc traced in to check a photo exists.
-  outputFileTracingIncludes: { "/hub/now": ["./public/misc/*"] },
+  // /places reads the phone's GeoNames tables at run time to put a star on each city.
+  outputFileTracingIncludes: {
+    "/hub/now": ["./public/misc/*"],
+    "/places": ["./apps/collector/src/place/cities.json", "./apps/collector/src/place/countries.json"],
+  },
   async redirects() {
     return [...vercelHostRedirects(process.env.VERCEL_ENV), ...oldFileRedirects()];
   },
