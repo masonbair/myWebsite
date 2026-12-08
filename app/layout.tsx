@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { JetBrains_Mono, Schibsted_Grotesk } from "next/font/google";
+import { DevAgentation } from "@/components/dev/DevAgentation";
 import { Nav } from "@/components/Nav";
 import { PublicOnly } from "@/components/PublicOnly";
 import now from "@/content/now.json";
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Nav />
         </PublicOnly>
         {children}
+        {process.env.NODE_ENV === "development" && <DevAgentation />}
       </body>
     </html>
   );
