@@ -95,3 +95,15 @@ describe("indexnow", () => {
     expect(indexNowPayload("https://masonbair.com/", "").keyLocation).toBe(`https://masonbair.com/${INDEXNOW_KEY}.txt`);
   });
 });
+
+describe("llms.txt places", () => {
+  it("lists the countries and links the places page when given them", () => {
+    const text = llmsText({ countries: ["Estonia", "Japan"], cityCount: 5 });
+    expect(text).toContain("Mason Bair has been to 2 countries and 5 cities: Estonia, Japan.");
+    expect(text).toContain("https://masonbair.com/places");
+  });
+
+  it("leaves the places section out with no countries", () => {
+    expect(llmsText()).not.toContain("## Places");
+  });
+});

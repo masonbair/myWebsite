@@ -8,7 +8,7 @@ import type { GeometryCollection, Topology } from "topojson-specification";
 import world from "world-atlas/countries-110m.json";
 import world50 from "world-atlas/countries-50m.json";
 import { extraCityPoints } from "@/content/places";
-import { norm, type PlaceStats } from "./places";
+import { norm, type PlaceStats } from "./places-ask";
 
 /** Natural Earth shapes (public domain, via world-atlas). Tiny states such as Andorra or Malta are not in the world map. */
 const WIDTH = 1000;
@@ -122,9 +122,11 @@ function cityPoint(city: string, country: string): [number, number] | null {
 
 export type MapStar = { city: string; country: string; x: number; y: number };
 export type WorldMapData = {
+  view: MapView;
   width: number;
   height: number;
-  countries: { name: string; d: string; visited: boolean }[];
+  /** Only the visited shapes go in the page; every other country is drawn from landSvg, so the page stays small and cacheable. */
+  visited: { name: string; d: string }[];
   stars: MapStar[];
 };
 
@@ -145,9 +147,17 @@ export function worldMapData(stats: PlaceStats, view: MapView = "world"): WorldM
     if (xy) stars.push({ city: c.city, country: c.country, x: xy[0], y: xy[1] });
   }
   return {
+    view,
     width: map.width,
     height: map.height,
-    countries: map.shapes.map((s) => ({ name: s.name, d: s.d, visited: visited.has(s.key) })),
+    visited: map.shapes.filter((s) => visited.has(s.key)).map((s) => ({ name: s.name, d: s.d })),
     stars,
   };
+}
+
+/** Every country in the view as one SVG, for use as a CSS mask: fill at 40% alpha, borders solid, so one token color gives both shades; borders keep one screen width like the inline map. */
+export function landSvg(view: MapView): string {
+  const map = baseMap(view);
+  const paths = map.shapes.map((s) => `<path d="${s.d}"/>`).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${map.width} ${map.height}"><style>path{vector-effect:non-scaling-stroke}</style><g fill="#fff" fill-opacity=".4" stroke="#fff" stroke-width=".9" stroke-linejoin="round">${paths}</g></svg>`;
 }

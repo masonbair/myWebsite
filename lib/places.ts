@@ -4,6 +4,9 @@ import countryNames from "@/apps/collector/src/place/countries.json";
 import { pastPlaces, type PastPlace } from "@/content/places";
 import { hasDatabase } from "@/lib/photos/placed";
 import { serviceClient } from "@/lib/supabase/server";
+import { countryKey, norm, type CityStat, type CountryStat, type PlaceStats } from "./places-ask";
+
+export { hasVisited, norm, timeSpent, type CityStat, type CountryStat, type PlaceStats, type VisitAnswer } from "./places-ask";
 
 const HOUR_MS = 60 * 60_000;
 /** A stay shorter than this (a layover, a drive through) does not count as a visit. */
@@ -13,10 +16,6 @@ const MAX_GAP_MS = 12 * HOUR_MS;
 
 /** One saved place ping; city is null inside a private place. */
 export type Ping = { city: string | null; region: string; country: string; private: boolean; updatedAt: string };
-
-export type CityStat = { city: string; country: string; ms: number; stays: number; firstSeen: string | null; lastSeen: string | null };
-export type CountryStat = { country: string; lastSeen: string | null };
-export type PlaceStats = { countries: CountryStat[]; cities: CityStat[] };
 
 // The phone's lookup names these as countries; Mason counts them as part of the country that owns them.
 const TERRITORY_OWNERS: Record<string, string> = {
@@ -38,14 +37,6 @@ const TERRITORY_OWNERS: Record<string, string> = {
   jersey: "United Kingdom",
   guernsey: "United Kingdom",
 };
-
-export const norm = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
 
 type Stay = { city: string | null; country: string; start: number; end: number };
 
@@ -97,33 +88,8 @@ export function buildPlaceStats(pings: Ping[], past: PastPlace[], now: number): 
   };
 }
 
-/** "about 3 days" or "5 hours", rounded the way a person would say it. */
-export function timeSpent(ms: number): string {
-  const hours = Math.round(ms / 3_600_000);
-  if (hours < 48) return `${hours} ${hours === 1 ? "hour" : "hours"}`;
-  const days = Math.round(hours / 24);
-  return days < 60 ? `about ${days} days` : `about ${Math.round(days / 30)} months`;
-}
-
 /** Cities with logged time, most time first. */
 export const topCities = (stats: PlaceStats, n = 5) => stats.cities.filter((c) => c.ms > 0).slice(0, n);
-
-const COUNTRY_ALIASES: Record<string, string> = {
-  usa: "united states",
-  us: "united states",
-  america: "united states",
-  "united states of america": "united states",
-  uk: "united kingdom",
-  england: "united kingdom",
-  scotland: "united kingdom",
-  wales: "united kingdom",
-  "great britain": "united kingdom",
-  holland: "the netherlands",
-  netherlands: "the netherlands",
-  "czech republic": "czechia",
-  korea: "south korea",
-};
-const countryKey = (s: string) => COUNTRY_ALIASES[norm(s)] ?? norm(s);
 
 const countryCodes = new Map(Object.entries(countryNames as Record<string, string>).map(([code, name]) => [countryKey(name), code]));
 
@@ -145,29 +111,6 @@ export function citiesByCountry(stats: PlaceStats): CountryGroup[] {
       .map((c) => c.city)
       .sort((a, b) => a.localeCompare(b)),
   }));
-}
-
-export type VisitAnswer =
-  | { kind: "country"; country: CountryStat }
-  | { kind: "city"; city: CityStat }
-  | { kind: "country-only"; asked: string; country: CountryStat }
-  | { kind: "no"; asked: string };
-
-/** Answers "has Mason been to <q>?" from a city, a country, or "city, country". */
-export function hasVisited(stats: PlaceStats, q: string): VisitAnswer | null {
-  const [placePart, countryPart] = q.split(",").map((s) => s.trim());
-  if (!placePart) return null;
-  const findCountry = (s: string) => stats.countries.find((c) => countryKey(c.country) === countryKey(s));
-  if (!countryPart) {
-    const country = findCountry(placePart);
-    if (country) return { kind: "country", country };
-  }
-  const city = stats.cities.find(
-    (c) => norm(c.city) === norm(placePart) && (!countryPart || countryKey(c.country) === countryKey(countryPart)),
-  );
-  if (city) return { kind: "city", city };
-  const country = countryPart ? findCountry(countryPart) : undefined;
-  return country ? { kind: "country-only", asked: placePart, country } : { kind: "no", asked: q.trim() };
 }
 
 type HistoryRow = { city: string | null; region: string; country: string; private: boolean; updated_at: string };

@@ -18,6 +18,8 @@ export type Answer = {
 /** The answer shown before a visitor picks anything. */
 export const DEFAULT_ANSWER = "whoami";
 
+const updatedDay = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+
 type Now = { place: Place | null; countriesVisited: number; bake: Bake | null };
 
 // Draft copy, rewritten short from the `about` paragraphs in content/site.ts so Mason can compare the two.
@@ -29,7 +31,7 @@ export function buildAnswers({ place, countriesVisited, bake }: Now): Answer[] {
       question: "Who are you?",
       fill: "tea",
       big: "Good day beautiful people!",
-      body: `My name is Mason. I am 22, a ${role.title} at ${role.employerFull}, and a digital nomad. Each day is a new day, yolo!`,
+      body: `My name is Mason Bair. I am 22, a ${role.title} at ${role.employerFull}, and a digital nomad. Each day is a new day, yolo!`,
       tags: ["22 years old", "Digital nomad", "Eagle Scout"],
       photo: "26832",
     },
@@ -39,7 +41,7 @@ export function buildAnswers({ place, countriesVisited, bake }: Now): Answer[] {
       fill: "accent",
       big: place ? formatLocation(place) : "Somewhere new",
       body: `I work from wherever I am at. I am a slow traveller, so I take my time in every city I visit.${countries ? ` ${countries} so far, all over North America, Europe and Asia.` : ""} My top 3 favorite countries are Estonia, Guatemala and Japan.`,
-      tags: countries ? [countries, "Slow traveller"] : ["Slow traveller"],
+      tags: [...(place ? [`Updated ${updatedDay(place.updatedAt)}`] : []), ...(countries ? [countries] : []), "Slow traveller"],
       photo: "26826",
     },
     {

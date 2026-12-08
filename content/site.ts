@@ -261,10 +261,10 @@ export const resumeHref = "/misc/mason-bair-resume.pdf";
 export const siteUrl = "https://masonbair.com";
 
 // Bump when the copy on this site changes; feeds the sitemap and the home page's dateModified.
-export const siteUpdated = "2026-11-25";
+export const siteUpdated = "2026-12-08";
 
 export const hello = {
-  heading: "Hey, I am Mason!",
+  heading: "Hey, I am Mason Bair!",
   body: `I am fortunate enough to be a ${roleLower} and digital nomad, where I work from all over the world. As well, I love having coffee chats. Feel free to sign up, I would love to chat with you, no matter who you are or what you do!`,
   note: "Open to coffee chats · 30 min, video",
 };

@@ -1,7 +1,10 @@
 import { llmsText } from "@/lib/llms";
+import { loadPlaceStats } from "@/lib/places";
 
-export const dynamic = "force-static";
+export const revalidate = 3600;
 
-export function GET() {
-  return new Response(llmsText(), { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+export async function GET() {
+  const { countries, cities } = await loadPlaceStats();
+  const text = llmsText({ countries: countries.map((c) => c.country), cityCount: cities.length });
+  return new Response(text, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 }

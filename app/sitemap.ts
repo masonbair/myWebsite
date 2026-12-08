@@ -3,8 +3,16 @@ import { coffeeUpdated } from "@/content/coffee";
 import { achievements, siteUpdated, siteUrl } from "@/content/site";
 import { sitePhotos } from "@/lib/seo/site-images";
 import { hasTrendData, readPublicTrends } from "@/lib/news/public";
+import { loadPlaceStats } from "@/lib/places";
 
 export const revalidate = 3600;
+
+/** The day the newest city first showed up, so the date moves only when the list does, not on every hourly location ping. */
+async function placesUpdated(): Promise<Date> {
+  const { cities } = await loadPlaceStats();
+  const newest = cities.reduce((max, c) => (c.firstSeen && c.firstSeen > max ? c.firstSeen : max), siteUpdated);
+  return new Date(newest);
+}
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages: MetadataRoute.Sitemap = [
@@ -17,7 +25,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       images: achievements.flatMap((a) => (a.image ? [`${siteUrl}${a.image.src}`] : [])),
     },
     { url: `${siteUrl}/coffee`, lastModified: new Date(coffeeUpdated), changeFrequency: "monthly", priority: 0.8 },
-    { url: `${siteUrl}/places`, lastModified: new Date(siteUpdated), changeFrequency: "weekly", priority: 0.6 },
+    { url: `${siteUrl}/places`, lastModified: await placesUpdated(), changeFrequency: "weekly", priority: 0.6 },
   ];
   const trends = await readPublicTrends();
   // /trends is left out while it has nothing to show, matching its noindex tag.

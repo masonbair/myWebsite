@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import countryNames from "@/apps/collector/src/place/countries.json";
 import { pastPlaces } from "@/content/places";
 import { buildPlaceStats, type PlaceStats } from "@/lib/places";
-import { worldMapData } from "@/lib/world-map";
+import { landSvg, worldMapData } from "@/lib/world-map";
 
 const stats = (countries: string[], cities: [string, string][] = []): PlaceStats => ({
   countries: countries.map((country) => ({ country, lastSeen: null })),
@@ -18,25 +18,25 @@ describe("worldMapData", () => {
 
   it("fills in every country on Mason's list", () => {
     const map = worldMapData(buildPlaceStats([], pastPlaces, Date.now()));
-    expect(map.countries.filter((c) => c.visited)).toHaveLength(pastPlaces.length);
+    expect(map.visited).toHaveLength(pastPlaces.length);
   });
 
   it("matches the phone's country names that the atlas spells another way", () => {
     const map = worldMapData(stats(["United States", "The Netherlands", "Bosnia and Herzegovina", "Ivory Coast"]));
-    expect(map.countries.filter((c) => c.visited).map((c) => c.name).sort()).toEqual(
+    expect(map.visited.map((c) => c.name).sort()).toEqual(
       ["Bosnia and Herz.", "Côte d'Ivoire", "Netherlands", "United States of America"].sort(),
     );
   });
 
   it("knows a shape for every phone country big enough for the atlas", () => {
-    const shown = new Set(worldMapData(stats(Object.values(countryNames))).countries.filter((c) => c.visited).map((c) => c.name));
+    const shown = new Set(worldMapData(stats(Object.values(countryNames))).visited.map((c) => c.name));
     // 177 shapes, less Antarctica and the three without a GeoNames country (N. Cyprus, Somaliland, Kosovo).
     expect(shown.size).toBeGreaterThanOrEqual(172);
   });
 
   it("leaves Antarctica out and keeps the frame wider than tall", () => {
-    const map = worldMapData(stats([]));
-    expect(map.countries.some((c) => c.name === "Antarctica")).toBe(false);
+    const map = worldMapData(stats(["Antarctica"]));
+    expect(map.visited).toEqual([]);
     expect(map.height).toBeGreaterThan(300);
     expect(map.height).toBeLessThan(map.width);
   });
@@ -64,10 +64,23 @@ describe("worldMapData", () => {
 describe("worldMapData europe", () => {
   it("shows Europe only, with its cities and no stars for places outside the frame", () => {
     const map = worldMapData(stats(["Germany", "Japan"], [["Munich", "Germany"], ["Tokyo", "Japan"]]), "europe");
-    const names = map.countries.map((c) => c.name);
-    expect(names).toContain("Germany");
-    expect(names).not.toContain("Japan");
-    expect(map.countries.filter((c) => c.visited).map((c) => c.name)).toEqual(["Germany"]);
+    expect(map.visited.map((c) => c.name)).toEqual(["Germany"]);
     expect(map.stars.map((s) => s.city)).toEqual(["Munich"]);
+  });
+});
+
+describe("landSvg", () => {
+  it("draws every country as one mask file, with no names in it", () => {
+    const svg = landSvg("world");
+    expect(svg.startsWith("<svg")).toBe(true);
+    expect(svg.match(/<path /g)?.length).toBeGreaterThan(170);
+    expect(svg).not.toContain("<title>");
+  });
+});
+
+describe("worldMapData page payload", () => {
+  it("puts only the visited countries in the page", () => {
+    const map = worldMapData(stats(["Portugal", "Japan"]));
+    expect(map.visited.map((c) => c.name).sort()).toEqual(["Japan", "Portugal"]);
   });
 });

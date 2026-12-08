@@ -1,8 +1,10 @@
 import { achievements, contact, resumeHref, role, roleLower, siteUrl } from "@/content/site";
 import { bookingUrl, coffee } from "@/content/coffee";
 
-/** The llms.txt summary for AI tools, built from the same content the pages show. */
-export function llmsText(): string {
+export type PlacesSummary = { countries: string[]; cityCount: number };
+
+/** The llms.txt summary for AI tools, built from the same content the pages show. @param places Mason's visited countries, from the places page data */
+export function llmsText(places?: PlacesSummary): string {
   const projects = achievements.filter((a) => a.href);
   return [
     "# Mason Bair",
@@ -26,6 +28,16 @@ export function llmsText(): string {
     ...coffee.niches.map((n) => `- [${n.heading}](${siteUrl}/coffee#${n.id}): ${n.summary ?? n.body[0]}`),
     ...(projects.length ? ["", "## Projects", "", ...projects.map((p) => `- [${p.title}](${p.href}): ${p.summary}`)] : []),
     "",
+    ...(places && places.countries.length
+      ? [
+          "## Places",
+          "",
+          `Mason Bair has been to ${places.countries.length} countries and ${places.cityCount} cities: ${places.countries.join(", ")}.`,
+          "",
+          `- [Places I have been](${siteUrl}/places): Every country and city Mason has been to, where he has spent the most time, and a box to ask if he has been somewhere.`,
+          "",
+        ]
+      : []),
     "## Connect",
     "",
     `- [GitHub](${contact.github}): Code and projects.`,
@@ -37,6 +49,7 @@ export function llmsText(): string {
     `- [Home](${siteUrl}): About Mason, work, achievements, and resume.`,
     `- [Projects](${siteUrl}/projects): Every project and hackathon win, with what each one does.`,
     `- [Coffee chat](${siteUrl}/coffee): Booking page for a 30 minute call.`,
+    `- [Places](${siteUrl}/places): Every country and city Mason has been to.`,
     `- [Resume (PDF)](${siteUrl}${resumeHref}): Full resume.`,
     "",
   ].join("\n");
