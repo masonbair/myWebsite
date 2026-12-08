@@ -1,20 +1,14 @@
 import { JsonLd } from "@/components/JsonLd";
 import { siteUrl } from "@/content/site";
 import { PERSON_ID } from "@/lib/jsonld";
-import {
-  citiesByCountry,
-  loadPlaceStats,
-  timeSpent,
-  topCities,
-} from "@/lib/places";
+import { citiesByCountry, loadPlaceStats, timeSpent, topCities } from "@/lib/places";
 import { answerText, hasVisited } from "@/lib/places-ask";
 import { worldMapData } from "@/lib/world-map";
 import { PlacesPageView } from "./PlacesPageView";
 import type { PlacesView } from "./view";
 
 export const TITLE = "Places I have been";
-export const DESCRIPTION =
-  "Every country I have been to, the cities I have spent the most time in, and a box to ask if I have been somewhere.";
+export const DESCRIPTION = "Every country I have been to, the cities I have spent the most time in, and a box to ask if I have been somewhere.";
 
 /** The whole places page; `asked` comes from ?q= only on the server-rendered /places/ask copy, so plain /places stays static. */
 export async function PlacesPage({ asked }: { asked: string }) {

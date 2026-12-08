@@ -12,10 +12,7 @@ export function generateStaticParams() {
   return Object.keys(FILES).map((file) => ({ file }));
 }
 
-export async function GET(
-  _req: Request,
-  { params }: RouteContext<"/places/land/[file]">,
-) {
+export async function GET(_req: Request, { params }: RouteContext<"/places/land/[file]">) {
   const { file } = await params;
   return new Response(landSvg(FILES[file]), {
     headers: {

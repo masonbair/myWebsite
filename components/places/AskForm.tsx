@@ -56,12 +56,7 @@ export function AskForm({
   return (
     <>
       <div className={boxClass}>
-        <form
-          action="/places"
-          method="get"
-          onSubmit={onSubmit}
-          className={className}
-        >
+        <form action="/places" method="get" onSubmit={onSubmit} className={className}>
           <label htmlFor="place-q" className="sr-only">
             A city or country
           </label>

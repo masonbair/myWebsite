@@ -9,9 +9,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
-export default async function AskPage({
-  searchParams,
-}: PageProps<"/places/ask">) {
+export default async function AskPage({ searchParams }: PageProps<"/places/ask">) {
   const { q } = await searchParams;
   return <PlacesPage asked={typeof q === "string" ? q.slice(0, 100) : ""} />;
 }
