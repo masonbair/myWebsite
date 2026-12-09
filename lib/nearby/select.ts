@@ -17,6 +17,12 @@ const normText = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim
 export const eventKey = (e: Event, city: string) =>
   e.recurring ? `r|${normText(city)}|${normText(e.title)}` : `${normUrl(e.url)}|${e.date}`;
 
+// The same event often comes back from another source with a new link or a reworded name, so it is remembered under each.
+const sentKeys = (e: Event, city: string) => [
+  ...new Set([eventKey(e, city), `${normUrl(e.url)}|${e.date}`, `t|${normText(city)}|${normText(e.title)}|${e.date}`]),
+];
+const sentBefore = (seen: Seen, e: Event, city: string) => sentKeys(e, city).map((k) => seen[k]).find(Boolean);
+
 // Search, category, organizer and article pages list many events, so they aren't a link to "this" event.
 const LISTING_PAGE = [
   /eventbrite\.[a-z.]+\/(d|o|b)\//,
@@ -82,18 +88,55 @@ export function pickDaily(events: Event[], seen: Seen, city: string, today: stri
   return dedupe(events, city)
     .filter((e) => {
       if (!inWindow(e, today)) return false;
-      const prev = seen[eventKey(e, city)];
+      const prev = sentBefore(seen, e, city);
       return !prev || (deadlineSoon(e, today) && !prev.deadlineWarned);
     })
     .sort(byUrgency);
+}
+
+export const WEEKLY_PER_TOPIC = 8;
+export const DAILY_PER_TOPIC = 4;
+export const DAILY_MAX = 10;
+
+// A Meetup group's events share /group-name/; elsewhere each event page counts as its own group.
+function groupOf(e: Event): string {
+  const u = new URL(e.url);
+  return u.hostname.endsWith("meetup.com") ? `meetup/${u.pathname.split("/").filter(Boolean)[0] ?? ""}` : `${u.hostname}${u.pathname}`;
+}
+
+/** At most `perTopic` per topic and `total` overall, one event per group in turn so a busy club can't fill the list; order is kept. */
+export function capPicks(events: Event[], perTopic: number, total = Number.POSITIVE_INFINITY): Event[] {
+  const byTopic = new Map<string, Map<string, Event[]>>();
+  for (const e of events) {
+    const groups = byTopic.get(e.topic) ?? new Map<string, Event[]>();
+    byTopic.set(e.topic, groups);
+    const g = groupOf(e);
+    groups.set(g, [...(groups.get(g) ?? []), e]);
+  }
+  const keep = new Set<Event>();
+  for (const groups of byTopic.values()) {
+    const queues = [...groups.values()];
+    let taken = 0;
+    for (let round = 0; taken < perTopic && queues.some((q) => q.length > round); round++) {
+      for (const q of queues) {
+        if (taken >= perTopic) break;
+        if (q[round]) {
+          keep.add(q[round]);
+          taken++;
+        }
+      }
+    }
+  }
+  return events.filter((e) => keep.has(e)).slice(0, total);
 }
 
 /** Returns a new Seen with these events recorded as sent today. */
 export function markSent(seen: Seen, events: Event[], city: string, today: string): Seen {
   const next = { ...seen };
   for (const e of events) {
-    const k = eventKey(e, city);
-    next[k] = { city, sentOn: next[k]?.sentOn ?? today, deadlineWarned: next[k]?.deadlineWarned || deadlineSoon(e, today) };
+    const prev = sentBefore(next, e, city);
+    const row = { city, sentOn: prev?.sentOn ?? today, deadlineWarned: prev?.deadlineWarned || deadlineSoon(e, today) };
+    for (const k of sentKeys(e, city)) next[k] = row;
   }
   return next;
 }

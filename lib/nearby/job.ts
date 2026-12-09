@@ -5,8 +5,11 @@ import { notify } from "@/lib/hub/notify";
 import { localParts } from "./dates";
 import type { Event } from "./event";
 import { pingBody, pingTitle } from "./format";
-import { findEvents, type Kind, type SearchPlace } from "./search";
-import { eventKey, markSent, pickDaily, pickWeekly, type Seen } from "./select";
+import type { Page } from "@/lib/news/shared-fetch";
+import { accountsKey, findAccounts, needsRefresh, parseSaved } from "./accounts";
+import type { Kind, OnCharge, SearchPlace } from "./search";
+import { DEFAULT_SOURCES, gather, type Source } from "./sources";
+import { capPicks, DAILY_MAX, DAILY_PER_TOPIC, eventKey, markSent, pickDaily, pickWeekly, WEEKLY_PER_TOPIC, type Seen } from "./select";
 import { parseTopics, TOPICS_KEY } from "./topics";
 
 export const NEARBY_URL = "https://masonbair.com/hub/nearby";
@@ -43,7 +46,10 @@ export type NearbyDeps = {
   cap: number;
   ntfyTopic: string | undefined;
   fetchFn: typeof fetch;
-  find?: typeof findEvents;
+  /** Fetches a page through the private-address check. */
+  fetchPage: (url: string) => Promise<Page | null>;
+  sources?: Source[];
+  findAccounts?: typeof findAccounts;
 };
 
 export type NearbyResult =
@@ -99,28 +105,42 @@ export async function runNearbyJob(deps: NearbyDeps): Promise<NearbyResult> {
   let costUsd = 0;
   const search: SearchPlace = { city: place.city, region: place.region, country: place.country, timeZone };
   const topics = parseTopics(await store.getState(TOPICS_KEY));
-  const found = await (deps.find ?? findEvents)(
-    deps.anthropic,
-    search,
-    local.date,
-    topics,
-    kind,
-    async (c) => {
-      costUsd += await store.recordUsage(c);
-    },
-    deps.fetchFn,
-  );
+  const onCharge: OnCharge = async (c) => {
+    costUsd += await store.recordUsage(c);
+  };
+  const saved = parseSaved(await store.getState(accountsKey(area)));
+  // Finding groups runs beside the search, not before it, so both fit in the 300 s event function; new groups count from the next run.
+  const refresh = kind === "weekly" && needsRefresh(saved, area, local.date) ? (deps.findAccounts ?? findAccounts)(deps.anthropic, search, topics, onCharge) : null;
+  const [found, discovered] = await Promise.all([
+    gather(deps.sources ?? DEFAULT_SOURCES, {
+      anthropic: deps.anthropic,
+      place: search,
+      today: local.date,
+      topics,
+      kind,
+      accounts: saved?.accounts ?? [],
+      onCharge,
+      fetchPage: deps.fetchPage,
+    }),
+    refresh?.catch((e: unknown) => ({ accounts: [], failed: [`accounts: ${e instanceof Error ? e.message : String(e)}`] })) ?? null,
+  ]);
+  if (discovered && discovered.accounts.length > 0) {
+    await store.setState(accountsKey(area), { area, foundOn: local.date, accounts: discovered.accounts });
+  }
+  const failed = [...found.failed, ...(discovered?.failed ?? [])];
 
   const seen = await store.sent(area);
-  const picked = kind === "weekly" ? pickWeekly(found.events, seen, area, local.date) : pickDaily(found.events, seen, area, local.date);
+  const candidates = kind === "weekly" ? pickWeekly(found.events, seen, area, local.date) : pickDaily(found.events, seen, area, local.date);
+  const picked = kind === "weekly" ? capPicks(candidates, WEEKLY_PER_TOPIC) : capPicks(candidates, DAILY_PER_TOPIC, DAILY_MAX);
   let pinged = false;
   if (picked.length > 0 && deps.ntfyTopic) {
     await notify(deps.ntfyTopic, { title: pingTitle(kind, picked.length, area), message: pingBody(picked, local.date), clickUrl: NEARBY_URL }, deps.fetchFn);
     pinged = true;
-    const next = markSent(seen, picked, area, local.date);
-    await store.saveSent(Object.fromEntries(picked.map((e) => [eventKey(e, area), next[eventKey(e, area)]])));
+    // Events left out by the cap count as seen too, or the next daily ping would send them as new.
+    const next = markSent(seen, candidates, area, local.date);
+    await store.saveSent(Object.fromEntries(candidates.map((e) => [eventKey(e, area), next[eventKey(e, area)]])));
   }
   await store.saveRun({ kind, localDate: local.date, area, private: place.private, events: found.events, picked, pinged, costUsd });
   await store.setState(stateKey(kind), { ...state, tries: state.tries + 1, done: true });
-  return { ran: kind, found: found.events.length, dropped: found.dropped, picked: picked.length, pinged, costUsd, failed: found.failed };
+  return { ran: kind, found: found.events.length, dropped: found.dropped, picked: picked.length, pinged, costUsd, failed };
 }

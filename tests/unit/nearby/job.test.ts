@@ -2,7 +2,9 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, test, vi } from "vitest";
 import type { Event } from "@/lib/nearby/event";
 import { dueKind, MAX_TRIES, nearbyCapUsd, runNearbyJob, type NearbyPlace, type NearbyStore, type RunRow } from "@/lib/nearby/job";
+import type { Account } from "@/lib/nearby/pages";
 import type { Seen } from "@/lib/nearby/select";
+import type { Source, SourceContext } from "@/lib/nearby/sources";
 import { DEFAULT_TOPICS, parseTopics, topicsFromText, topicsText } from "@/lib/nearby/topics";
 
 const LA = "America/Los_Angeles";
@@ -48,8 +50,11 @@ function fakeStore(opts: { place?: NearbyPlace | null; spend?: number; state?: R
   return { store, state, runs, sent };
 }
 
-function deps(store: NearbyStore, now: Date, find: unknown) {
+type Run = Source["run"] & ReturnType<typeof vi.fn>;
+
+function deps(store: NearbyStore, now: Date, run: Source["run"], accounts: Account[] = []) {
   const fetchFn = vi.fn(async () => new Response("ok")) as unknown as typeof fetch;
+  const findAccounts = vi.fn(async () => ({ accounts, failed: [] }));
   return {
     store,
     anthropic: {} as Anthropic,
@@ -57,15 +62,18 @@ function deps(store: NearbyStore, now: Date, find: unknown) {
     cap: 15,
     ntfyTopic: "topic",
     fetchFn,
-    find: find as never,
+    fetchPage: async () => ({ status: 200, html: null }),
+    sources: [{ name: "stub", run }],
+    findAccounts: findAccounts as never,
+    findAccountsMock: findAccounts,
   };
 }
 
-const finding = (events: Event[]) =>
-  vi.fn(async (_a: unknown, _p: unknown, _d: unknown, _t: unknown, _k: unknown, onCharge: (c: unknown) => Promise<void>) => {
-    await onCharge({ model: "claude-opus-5-5", usage: { input_tokens: 1, output_tokens: 1 }, purpose: "x" });
-    return { events, dropped: [], failed: [] };
-  });
+const finding = (events: Event[]): Run =>
+  vi.fn(async (ctx: SourceContext) => {
+    await ctx.onCharge({ model: "claude-opus-5-5", usage: { input_tokens: 1, output_tokens: 1 }, purpose: "x" });
+    return { events, failed: [] };
+  }) as Run;
 
 describe("dueKind", () => {
   test("Sunday from 06:00 is weekly, before is nothing", () => {
@@ -85,7 +93,7 @@ describe("runNearbyJob", () => {
     const d = deps(store, SUNDAY_6AM, find);
     const result = await runNearbyJob(d);
     expect(result).toMatchObject({ ran: "weekly", picked: 1, pinged: true, costUsd: 0.25 });
-    expect(find.mock.calls[0][4]).toBe("weekly");
+    expect(find.mock.calls[0][0].kind).toBe("weekly");
     expect(runs[0]).toMatchObject({ kind: "weekly", localDate: "2026-11-22", area: "Los Angeles", pinged: true });
     expect(Object.keys(sent)).toHaveLength(1);
     const body = JSON.parse(String((d.fetchFn as unknown as ReturnType<typeof vi.fn>).mock.calls[0][1].body));
@@ -111,7 +119,7 @@ describe("runNearbyJob", () => {
     const { store } = fakeStore();
     const failing = vi.fn(async () => {
       throw new Error("boom");
-    });
+    }) as Run;
     for (let i = 0; i < MAX_TRIES; i++) await expect(runNearbyJob(deps(store, MONDAY_8AM, failing))).rejects.toThrow("boom");
     expect(await runNearbyJob(deps(store, MONDAY_8AM, failing))).toEqual({ ran: null, reason: "done today" });
     expect(failing).toHaveBeenCalledTimes(MAX_TRIES);
@@ -140,8 +148,44 @@ describe("runNearbyJob", () => {
     const { store, runs } = fakeStore({ place: { city: null, region: "California", country: "United States", private: true } });
     const find = finding([ev()]);
     await runNearbyJob(deps(store, SUNDAY_6AM, find));
-    expect(find.mock.calls[0][1]).toMatchObject({ city: null, region: "California", timeZone: LA });
+    expect(find.mock.calls[0][0].place).toMatchObject({ city: null, region: "California", timeZone: LA });
     expect(runs[0]).toMatchObject({ area: "California", private: true });
+  });
+
+  test("a Sunday with no saved groups finds them beside the search and saves them for later runs", async () => {
+    const { store, state } = fakeStore();
+    const group: Account = { name: "LA D&D", topic: "hobbies", pages: ["https://www.meetup.com/la-dnd/"], instagram: null };
+    const find = finding([ev()]);
+    const d = deps(store, SUNDAY_6AM, find, [group]);
+    await runNearbyJob(d);
+    expect(d.findAccountsMock).toHaveBeenCalledTimes(1);
+    expect(find.mock.calls[0][0].accounts).toEqual([]);
+    expect(state["nearby:accounts:los-angeles"]).toEqual({ area: "Los Angeles", foundOn: "2026-11-22", accounts: [group] });
+
+    const daily = deps(store, MONDAY_8AM, find);
+    await runNearbyJob(daily);
+    expect(daily.findAccountsMock).not.toHaveBeenCalled();
+    expect(find.mock.calls[1][0].accounts).toEqual([group]);
+  });
+
+  test("a failed group search keeps the old list and still sends the week", async () => {
+    const old: Account = { name: "Old club", topic: "moving", pages: ["https://lu.ma/old"], instagram: null };
+    const { store, state } = fakeStore({ state: { "nearby:accounts:los-angeles": { area: "Los Angeles", foundOn: "2026-10-01", accounts: [old] } } });
+    const d = deps(store, SUNDAY_6AM, finding([ev()]));
+    d.findAccounts = vi.fn(async () => {
+      throw new Error("search down");
+    }) as never;
+    const result = await runNearbyJob(d);
+    expect(result).toMatchObject({ ran: "weekly", pinged: true, failed: ["accounts: search down"] });
+    expect((state["nearby:accounts:los-angeles"] as { accounts: Account[] }).accounts).toEqual([old]);
+  });
+
+  test("events left out by the weekly cap count as seen, so the next day does not ping them as new", async () => {
+    const many = Array.from({ length: 12 }, (_, i) => ev({ title: `run ${i}`, topic: "moving", url: `https://lu.ma/run-${i}` }));
+    const { store, sent } = fakeStore();
+    expect(await runNearbyJob(deps(store, SUNDAY_6AM, finding(many)))).toMatchObject({ picked: 8 });
+    expect(Object.keys(sent)).toHaveLength(12);
+    expect(await runNearbyJob(deps(store, MONDAY_8AM, finding(many)))).toMatchObject({ ran: "daily", picked: 0, pinged: false });
   });
 
   test("no place yet means no search", async () => {

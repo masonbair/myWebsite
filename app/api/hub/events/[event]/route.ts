@@ -12,6 +12,7 @@ import { capUsd } from "@/lib/news/budget";
 import { nearbyCapUsd, runNearbyJob } from "@/lib/nearby/job";
 import { supabaseNearbyStore } from "@/lib/nearby/store";
 import { NEWS_MODEL, runNewsJob } from "@/lib/news/job";
+import { fetchPage, liveReadableDeps } from "@/lib/news/shared-fetch";
 import { photoCapUsd, runPhotoLabelJob } from "@/lib/photos/job";
 import { supabasePhotoLabelStore } from "@/lib/photos/store";
 import { serviceClient } from "@/lib/supabase/server";
@@ -91,6 +92,7 @@ function nearbyRunner() {
       cap: nearbyCapUsd(process.env),
       ntfyTopic: process.env.NTFY_TOPIC,
       fetchFn: fetch,
+      fetchPage: (url) => fetchPage(url, liveReadableDeps),
     });
     if (result.ran) {
       revalidatePath("/hub/nearby");

@@ -132,8 +132,11 @@ function readable(html: string): Readable | null {
   return { text, title: article?.title?.trim() || pageTitle };
 }
 
-/** Fetches a shared link once and returns its readable text, or null on any failure or unsafe target. */
-export async function fetchReadable(url: string, deps: ReadableDeps): Promise<Readable | null> {
+/** A fetched page: its status, and its HTML when the answer was a 2xx HTML page. */
+export type Page = { status: number; html: string | null };
+
+/** Fetches a URL once with redirects checked hop by hop; null when the target is unsafe or the request fails. */
+export async function fetchPage(url: string, deps: ReadableDeps): Promise<Page | null> {
   const signal = AbortSignal.timeout(deps.timeoutMs ?? TIMEOUT_MS);
   let current: URL;
   try {
@@ -163,10 +166,10 @@ export async function fetchReadable(url: string, deps: ReadableDeps): Promise<Re
         const contentType = response.headers.get("content-type") ?? "";
         if (!response.ok || !/^\s*text\/html\b/i.test(contentType)) {
           await response.body?.cancel();
-          return null;
+          return { status: response.status, html: null };
         }
         const bytes = await abortable(readCappedBody(response, MAX_BYTES), signal);
-        return bytes ? readable(decode(bytes, contentType)) : null;
+        return { status: response.status, html: bytes ? decode(bytes, contentType) : null };
       } finally {
         void dispatcher.destroy().catch(() => {});
       }
@@ -175,4 +178,10 @@ export async function fetchReadable(url: string, deps: ReadableDeps): Promise<Re
   } catch {
     return null;
   }
+}
+
+/** Fetches a shared link once and returns its readable text, or null on any failure or unsafe target. */
+export async function fetchReadable(url: string, deps: ReadableDeps): Promise<Readable | null> {
+  const page = await fetchPage(url, deps);
+  return page?.html ? readable(page.html) : null;
 }
