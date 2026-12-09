@@ -2,12 +2,14 @@
 
 import { ArrowUpRight } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
+import { useCurrentHref } from "./NavLinks";
 
 export type NavLink = { label: string; href: string; external?: boolean; highlight?: boolean };
 
 export function NavMenu({ links }: { links: NavLink[] }) {
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const currentHref = useCurrentHref(links);
 
   useEffect(() => {
     if (!open) return;
@@ -62,11 +64,12 @@ export function NavMenu({ links }: { links: NavLink[] }) {
               <a
                 href={href}
                 onClick={() => setOpen(false)}
+                aria-current={href === currentHref ? "page" : undefined}
                 {...(external && { target: "_blank", rel: "noopener noreferrer" })}
                 style={{ transitionDelay: open ? `${80 + i * 50}ms` : "0ms" }}
                 className={`flex items-center gap-2 py-1 text-4xl font-bold tracking-tight outline-none transition-[translate,opacity] duration-600 ease-spring focus-visible:underline focus-visible:decoration-[3px] focus-visible:underline-offset-4 motion-reduce:transition-none ${
                   highlight ? "text-accent-ink" : "text-ink"
-                } ${
+                } ${href === currentHref ? "underline decoration-[3px] underline-offset-8" : ""} ${
                   open ? "translate-y-0 opacity-100" : "translate-y-full opacity-0"
                 }`}
               >

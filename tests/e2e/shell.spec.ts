@@ -8,7 +8,21 @@ test("nav is one line at 1024", async ({ page }) => {
   expect(box!.height).toBeLessThanOrEqual(72);
 });
 
-const bodyBackground = (page: Page) =>
+test("nav marks the section scrolled to, and Coffee on /coffee", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "mobile", "the link strip only shows at 1024px and up");
+  const nav = page.getByRole("navigation", { name: "Main" }).getByRole("list");
+  const current = nav.locator("a[aria-current=page]");
+  await page.goto("/");
+  await expect(current).toHaveText("Now");
+  for (const label of ["About", "Work", "Resume"]) {
+    await nav.getByRole("link", { name: label, exact: true }).click();
+    await expect(current).toHaveText(label);
+  }
+  await page.goto("/coffee");
+  await expect(current).toHaveText("Coffee");
+});
+
+const bodyBackground =(page: Page) =>
   page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
 test.describe("light", () => {
