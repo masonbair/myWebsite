@@ -81,7 +81,7 @@ export const pastPlaces: PastPlace[] = [
   { country: "Czechia", cities: ["Prague", "Pardubice"] },
   { country: "Slovakia", cities: ["Bratislava"] },
   { country: "The Netherlands", cities: ["Enschede"] },
-  { country: "Belgium", cities: ["Roeselare", "Bruges", "Brussels"] },
+  { country: "Belgium", cities: ["Roeselare", "Bruges", "Brussels", "Leuven"] },
   { country: "Romania", cities: ["Bucharest", "Brașov"] },
   { country: "Bulgaria", cities: ["Obzor"] },
   { country: "Poland", cities: ["Gdańsk", "Kraków", "Warsaw"] },
