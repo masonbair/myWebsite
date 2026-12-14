@@ -56,7 +56,7 @@ export function RecommendBubble() {
 
   return (
     <div
-      className="fixed bottom-4 left-4 z-30 flex flex-col items-start gap-3 md:bottom-6 md:left-6"
+      className="fixed bottom-4 left-4 z-[45] flex flex-col items-start gap-3 md:bottom-6 md:left-6"
       onKeyDown={(e) => {
         if (e.key === "Escape" && open) close();
       }}
@@ -130,7 +130,7 @@ export function RecommendBubble() {
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         onClick={() => (open ? close() : setOpen(true))}
-        className={`inline-flex items-center gap-2 rounded-md border-2 border-line bg-tea px-3.5 py-2 text-sm font-semibold text-night shadow-sticker-sm transition-[translate,box-shadow] duration-200 ease-spring active:translate-x-0.5 active:translate-y-0.5 active:shadow-none motion-reduce:transition-none ${focusRingOnColor}`}
+        className={`inline-flex items-center gap-2 rounded-md border-2 border-line bg-accent px-3.5 py-2 text-sm font-semibold text-night shadow-sticker-sm transition-[translate,box-shadow] duration-200 ease-spring active:translate-x-0.5 active:translate-y-0.5 active:shadow-none motion-reduce:transition-none ${focusRingOnColor}`}
       >
         <LightbulbIcon size={18} weight="light" aria-hidden />
         Send me a recommendation
