@@ -9,6 +9,7 @@ const TABS = [
   { href: "/hub", label: "Inbox" },
   { href: "/hub/list/todo", label: "Todo" },
   { href: "/hub/ideas", label: "Ideas" },
+  { href: "/hub/list/recommendations", label: "Recommendations" },
   { href: "/hub/walk", label: "Walk" },
   { href: "/hub/now", label: "Now" },
   { href: "/hub/learn", label: "Learn" },

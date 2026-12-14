@@ -24,7 +24,7 @@ function hubStore(): RecommendStore | null {
         title: itemTitle(rec.text),
         description: itemDescription(rec),
         labels: [RECOMMEND_LABEL],
-        list: "inbox",
+        list: "recommendations",
         source: "site:recommend",
       });
       return `${ITEM_URL_BASE}${item.id}`;

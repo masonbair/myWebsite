@@ -1,6 +1,6 @@
 import type { Item } from "./types";
 
-export const LIST_NAMES: Record<Item["list"], string> = { inbox: "Inbox", todo: "Todo", ideas: "Ideas" };
+export const LIST_NAMES: Record<Item["list"], string> = { inbox: "Inbox", todo: "Todo", ideas: "Ideas", recommendations: "Recommendations" };
 
 export function listHref(list: Item["list"]): string {
   if (list === "inbox") return "/hub";

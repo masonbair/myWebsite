@@ -7,7 +7,7 @@ import { masonStore } from "@/lib/hub/mason-store";
 import { listForPage } from "@/lib/hub/page-items";
 import type { Item } from "@/lib/hub/types";
 
-const LISTS = ["todo"] as const;
+const LISTS = ["todo", "recommendations"] as const;
 
 function isList(value: string): value is (typeof LISTS)[number] {
   return (LISTS as readonly string[]).includes(value);

@@ -8,7 +8,7 @@ export type Item = {
   title: string;
   description: string;
   labels: string[];
-  list: "inbox" | "todo" | "ideas";
+  list: "inbox" | "todo" | "ideas" | "recommendations";
   state: "open" | "done" | "archived";
   due: { date: string; time: string | null } | null;
   mergedInto: string | null;
