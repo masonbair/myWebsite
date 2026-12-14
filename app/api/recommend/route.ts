@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { isSameOriginRequest } from "@/lib/auth/same-origin";
 import { notify } from "@/lib/hub/notify";
 import { createHubStore, ITEM_URL_BASE } from "@/lib/hub/store";
-import { RECOMMEND_LABEL, createRecommendHandler, emailAlert, itemDescription, itemTitle, type Alert, type RecommendStore } from "@/lib/recommend";
+import { RECOMMEND_LABEL, createRecommendHandler, itemDescription, itemTitle, type Alert, type RecommendStore } from "@/lib/recommend";
 import { serviceClient } from "@/lib/supabase/server";
 
 function hubStore(): RecommendStore | null {
@@ -33,19 +33,8 @@ function hubStore(): RecommendStore | null {
 }
 
 function alerts(): Alert[] {
-  const list: Alert[] = [];
   const topic = process.env.NTFY_TOPIC;
-  if (topic) {
-    list.push((rec, url) => notify(topic, { title: "New recommendation", message: itemTitle(rec.text), clickUrl: url }));
-  }
-  const apiKey = process.env.RESEND_API_KEY;
-  const to = process.env.RECOMMEND_EMAIL_TO;
-  if (apiKey && to) {
-    // Resend's shared test sender only delivers to the account's own address; set RECOMMEND_EMAIL_FROM once a domain is verified.
-    const from = process.env.RECOMMEND_EMAIL_FROM || "masonbair.com <onboarding@resend.dev>";
-    list.push(emailAlert({ apiKey, from, to }));
-  }
-  return list;
+  return topic ? [(rec, url) => notify(topic, { title: "New recommendation", message: itemTitle(rec.text), clickUrl: url })] : [];
 }
 
 export async function POST(request: NextRequest) {

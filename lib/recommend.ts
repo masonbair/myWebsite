@@ -4,7 +4,7 @@ import { NAME_MAX, TEXT_MAX } from "./recommend-limits";
 export const RECOMMEND_LABEL = "recommendation";
 const MAX_BODY = 4096;
 const TITLE_MAX = 80;
-// A global cap, not per visitor: it keeps a spammer from flooding the inbox and email, at the cost of blocking everyone for the rest of the hour.
+// A global cap, not per visitor: it keeps a spammer from flooding the inbox and phone, at the cost of blocking everyone for the rest of the hour.
 export const RATE_LIMIT = { max: 20, windowMinutes: 60 };
 
 export type Recommendation = { text: string; name: string };
@@ -64,24 +64,5 @@ export function createRecommendHandler(deps: { store: RecommendStore | null; ale
       console.error("recommend save failed", err);
       return json({ error: "server_error" }, 500);
     }
-  };
-}
-
-/** Sends Mason a plain-text email through Resend. */
-export function emailAlert(opts: { apiKey: string; from: string; to: string; fetchFn?: typeof fetch }): Alert {
-  const fetchFn = opts.fetchFn ?? fetch;
-  return async (rec, itemUrl) => {
-    const res = await fetchFn("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${opts.apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        from: opts.from,
-        to: [opts.to],
-        subject: `New recommendation: ${itemTitle(rec.text)}`,
-        text: `You just got a new recommendation. Go check it out.\n\n${itemDescription(rec)}\n\n${itemUrl}`,
-      }),
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!res.ok) throw new Error(`resend ${res.status}: ${await res.text().catch(() => "")}`);
   };
 }

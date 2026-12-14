@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { RATE_LIMIT, createRecommendHandler, emailAlert, itemTitle, type Recommendation, type RecommendStore } from "@/lib/recommend";
+import { RATE_LIMIT, createRecommendHandler, itemTitle, type Recommendation, type RecommendStore } from "@/lib/recommend";
 
 function fakeStore(existing = 0) {
   const saved: Recommendation[] = [];
@@ -79,23 +79,5 @@ describe("itemTitle", () => {
     const long = itemTitle("word ".repeat(40));
     expect(long.length).toBeLessThanOrEqual(80);
     expect(long.endsWith("…")).toBe(true);
-  });
-});
-
-describe("emailAlert", () => {
-  it("sends a plain-text email through Resend", async () => {
-    const fetchFn = vi.fn(async () => new Response("{}", { status: 200 }));
-    await emailAlert({ apiKey: "k", from: "a@b.c", to: "me@x.y", fetchFn })({ text: "See Iceland", name: "" }, "https://u");
-    const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe("https://api.resend.com/emails");
-    const body = JSON.parse(init.body as string);
-    expect(body).toMatchObject({ from: "a@b.c", to: ["me@x.y"], subject: "New recommendation: See Iceland" });
-    expect(body.text).toContain("someone (no name given)");
-    expect(body.text).toContain("https://u");
-  });
-
-  it("throws when Resend refuses", async () => {
-    const fetchFn = vi.fn(async () => new Response("nope", { status: 403 }));
-    await expect(emailAlert({ apiKey: "k", from: "a", to: "b", fetchFn })({ text: "x", name: "" }, "u")).rejects.toThrow("resend 403");
   });
 });
