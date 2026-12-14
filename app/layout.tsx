@@ -3,6 +3,7 @@ import { JetBrains_Mono, Schibsted_Grotesk } from "next/font/google";
 import { DevAgentation } from "@/components/dev/DevAgentation";
 import { Nav } from "@/components/Nav";
 import { PublicOnly } from "@/components/PublicOnly";
+import { RecommendBubble } from "@/components/RecommendBubble";
 import { pastCountryCount } from "@/content/places";
 import { role, roleLower, siteUrl } from "@/content/site";
 import "./globals.css";
@@ -32,6 +33,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Nav />
         </PublicOnly>
         {children}
+        <PublicOnly>
+          <RecommendBubble />
+        </PublicOnly>
         {process.env.NODE_ENV === "development" && <DevAgentation />}
       </body>
     </html>
