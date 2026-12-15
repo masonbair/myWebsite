@@ -2,7 +2,7 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import { musicStatus } from "./apple-music";
 import { musicStats, readPlays, type MusicStats } from "./music-stats";
-import { spotifyLink } from "./song-links";
+import { spotifySearch } from "./song-links";
 import { serviceClient } from "./supabase/server";
 
 export type HeroSong = { name: string; artist: string; artwork: string | null; appleUrl: string | null; spotifyUrl: string };
@@ -26,6 +26,6 @@ export async function getMusicPage(): Promise<MusicPage | null> {
   const song = (status?.state === "ok" ? status.track : null) ?? stats.recent[0];
   return {
     stats,
-    song: { name: song.name, artist: song.artist, artwork: song.artwork, appleUrl: song.url, spotifyUrl: await spotifyLink(song) },
+    song: { name: song.name, artist: song.artist, artwork: song.artwork, appleUrl: song.url, spotifyUrl: spotifySearch(song.name, song.artist) },
   };
 }

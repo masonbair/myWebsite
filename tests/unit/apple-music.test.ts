@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { developerToken, fetchRecentTracks, MusicAuthError, musicKeys, parseTracks } from "@/lib/apple-music";
 import { newPlays, playRows, type PlayRow } from "@/lib/apple-music-plays";
 import { musicStats } from "@/lib/music-stats";
-import { spotifyLink } from "@/lib/song-links";
+import { spotifySearch } from "@/lib/song-links";
 
 const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const pem = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
@@ -157,25 +157,8 @@ describe("musicStats", () => {
   });
 });
 
-describe("spotifyLink", () => {
-  const song = { name: "Pink + White", artist: "Frank Ocean", url: "https://music.apple.com/us/album/x/1?i=2" };
-
-  it("uses song.link's exact Spotify page", async () => {
-    let asked = "";
-    const link = await spotifyLink(song, async (url) => {
-      asked = String(url);
-      return Response.json({ linksByPlatform: { spotify: { url: "https://open.spotify.com/track/3xKsf9qdS1CyvXSMEid6g8" } } });
-    });
-    expect(link).toBe("https://open.spotify.com/track/3xKsf9qdS1CyvXSMEid6g8");
-    expect(asked).toContain(encodeURIComponent(song.url));
-  });
-
-  it("falls back to a Spotify search when there is no match, a bad host, or an error", async () => {
-    const search = "https://open.spotify.com/search/Pink%20%2B%20White%20Frank%20Ocean";
-    expect(await spotifyLink(song, async () => Response.json({ linksByPlatform: {} }))).toBe(search);
-    expect(await spotifyLink(song, async () => Response.json({ linksByPlatform: { spotify: { url: "https://evil.example/x" } } }))).toBe(search);
-    expect(await spotifyLink(song, async () => new Response("", { status: 429 }))).toBe(search);
-    expect(await spotifyLink(song, async () => Promise.reject(new Error("down")))).toBe(search);
-    expect(await spotifyLink({ ...song, url: null })).toBe(search);
+describe("spotifySearch", () => {
+  it("searches Spotify for the song and artist", () => {
+    expect(spotifySearch("Pink + White", "Frank Ocean")).toBe("https://open.spotify.com/search/Pink%20%2B%20White%20Frank%20Ocean");
   });
 });
