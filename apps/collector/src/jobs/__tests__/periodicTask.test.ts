@@ -3,6 +3,7 @@ import * as BackgroundTask from 'expo-background-task';
 import { runDaylioJob } from '../../daylio/daylioJob';
 import { runPhotoJob } from '../../photos/photoJob';
 import { refreshStalePlace } from '../../place/placeTask';
+import { sendBattery } from '../../battery/batteryJob';
 import { collectHealth } from '../../health/health';
 import { signedIn, supabase } from '../../lib/supabase';
 import { heartbeatKey, registerPeriodic, runPeriodic, sendHeartbeat } from '../periodicTask';
@@ -22,6 +23,7 @@ jest.mock('../../health/health', () => ({
 jest.mock('../../photos/photoJob', () => ({ runPhotoJob: jest.fn() }));
 jest.mock('../../daylio/daylioJob', () => ({ runDaylioJob: jest.fn() }));
 jest.mock('../../place/placeTask', () => ({ refreshStalePlace: jest.fn() }));
+jest.mock('../../battery/batteryJob', () => ({ sendBattery: jest.fn() }));
 
 const photo = runPhotoJob as jest.Mock;
 const daylio = runDaylioJob as jest.Mock;
@@ -39,9 +41,17 @@ beforeEach(async () => {
   photo.mockReset().mockResolvedValue({ uploaded: 0, skipped: 0, error: null });
   daylio.mockReset().mockResolvedValue({ uploaded: 0, skipped: 0, error: null });
   (refreshStalePlace as jest.Mock).mockReset().mockResolvedValue(undefined);
+  (sendBattery as jest.Mock).mockReset().mockResolvedValue(true);
 });
 
 describe('runPeriodic', () => {
+  it('sends the battery, and still sends the heartbeat when that throws', async () => {
+    (sendBattery as jest.Mock).mockRejectedValue(new Error('no battery'));
+    await runPeriodic(NOW);
+    expect(sendBattery).toHaveBeenCalled();
+    expect(collectHealth).toHaveBeenCalled();
+  });
+
   it('runs both jobs and records Daylio success (the photo job records its own)', async () => {
     await runPeriodic(NOW);
     expect(photo).toHaveBeenCalledWith(NOW);

@@ -13,15 +13,16 @@ const noTrends = async () => null;
 const noFilms = async () => [];
 const noZone = () => Promise.reject(new Error("no zone"));
 const noWeather = async () => null;
-const sources = { readNow: async () => now, github: async () => github, trends: noTrends, films: noFilms, weather: noWeather };
+const noBattery = async () => null;
+const sources = { readNow: async () => now, github: async () => github, trends: noTrends, films: noFilms, weather: noWeather, battery: noBattery };
 
 describe("getBoard", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it("getBoard merges sources", async () => {
     vi.stubEnv("HUB_TIME_ZONE", "");
-    const board = await getBoard({ readNow: async () => now, github: async () => github, trends: async () => trends, films: noFilms, zone: noZone, weather: noWeather });
-    expect(board).toEqual({ now, github, trends, films: [], nearby: [], weather: null, sunOffsetMinutes: null });
+    const board = await getBoard({ readNow: async () => now, github: async () => github, trends: async () => trends, films: noFilms, zone: noZone, weather: noWeather, battery: noBattery });
+    expect(board).toEqual({ now, github, trends, films: [], nearby: [], weather: null, battery: null, sunOffsetMinutes: null });
   });
 
   it("getBoard survives github throwing", async () => {
@@ -34,8 +35,9 @@ describe("getBoard", () => {
       films: () => Promise.reject(new Error("feed down")),
       zone: async () => "Europe/Lisbon",
       weather: () => Promise.reject(new Error("open-meteo down")),
+      battery: () => Promise.reject(new Error("db down")),
     });
-    expect(board).toEqual({ now, github: null, trends: null, films: [], nearby: [], weather: null, sunOffsetMinutes: offsetMinutesAt("Europe/Lisbon", new Date()) });
+    expect(board).toEqual({ now, github: null, trends: null, films: [], nearby: [], weather: null, battery: null, sunOffsetMinutes: offsetMinutesAt("Europe/Lisbon", new Date()) });
   });
 
   it("getBoard survives the now source throwing", async () => {

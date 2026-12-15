@@ -1,9 +1,10 @@
 import type { Icon } from "@phosphor-icons/react";
-import { Cloud, CloudFog, CloudLightning, CloudMoon, CloudRain, CloudSnow, CloudSun, Moon, Sun } from "@phosphor-icons/react/dist/ssr";
+import { BatteryCharging, BatteryEmpty, BatteryFull, BatteryHigh, BatteryLow, BatteryMedium, Cloud, CloudFog, CloudLightning, CloudMoon, CloudRain, CloudSnow, CloudSun, Moon, Sun } from "@phosphor-icons/react/dist/ssr";
 import { formatLocation } from "@/lib/location";
 import type { PublicEvent } from "@/lib/nearby/public";
 import type { Place } from "@/lib/now";
 import { timeAgo } from "@/lib/time";
+import type { PhoneBattery } from "@/lib/battery";
 import type { Weather, WeatherKind } from "@/lib/weather";
 import Link from "next/link";
 import { focusRingOnColor, tag } from "@/components/ui/sticker";
@@ -48,26 +49,47 @@ function WeatherLine({ weather }: { weather: Weather }) {
   );
 }
 
+function BatteryBadge({ battery }: { battery: PhoneBattery }) {
+  const BatteryIcon = battery.charging
+    ? BatteryCharging
+    : [BatteryEmpty, BatteryLow, BatteryMedium, BatteryHigh, BatteryFull][Math.min(4, Math.floor(battery.level / 20))];
+  return (
+    <p
+      aria-label={`My phone is at ${battery.level}%${battery.charging ? " and charging" : ""}`}
+      title={`Phone battery${battery.charging ? ", charging" : ""}`}
+      className="flex shrink-0 items-center gap-1 font-mono text-xs font-semibold"
+    >
+      <BatteryIcon size={20} weight="bold" aria-hidden />
+      {battery.level}%
+    </p>
+  );
+}
+
 // Server-only by design: a private place still carries its city, and only formatLocation's output may reach HTML.
 export function LocationTile({
   place,
   countriesVisited,
   nearby = [],
   weather = null,
+  battery = null,
 }: {
   place: Place | null;
   countriesVisited: number;
   nearby?: PublicEvent[];
   weather?: Weather | null;
+  battery?: PhoneBattery | null;
 }) {
   const showStamp = !place || countriesVisited > 0;
   return (
     <Tile tilt="left" core="group flex flex-col justify-between gap-5 bg-tea p-6 text-night">
       {/* Makes the whole tile open the map. The stamp stays the one link keyboards and screen readers get, so this copy hides from them. */}
       {showStamp && <Link href="/places" aria-hidden tabIndex={-1} data-tile-link className="absolute inset-0" />}
-      <div>
-        <Prompt>whereami</Prompt>
-        <span className={`${tag} text-[11px] mt-1.5 border-line bg-surface text-ink`}>{place ? "Digital nomad, right now" : "Digital nomad"}</span>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <Prompt>whereami</Prompt>
+          <span className={`${tag} text-[11px] mt-1.5 border-line bg-surface text-ink`}>{place ? "Digital nomad, right now" : "Digital nomad"}</span>
+        </div>
+        {battery && <BatteryBadge battery={battery} />}
       </div>
       {place ? (
         <>

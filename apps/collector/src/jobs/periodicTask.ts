@@ -1,6 +1,7 @@
 import * as BackgroundTask from 'expo-background-task';
 import * as TaskManager from 'expo-task-manager';
 import { RPC, type HeartbeatArgs } from '../../../../shared/collector-contract';
+import { sendBattery } from '../battery/batteryJob';
 import { runDaylioJob } from '../daylio/daylioJob';
 import { collectHealth, evaluateHealth, type HealthItem } from '../health/health';
 import { signedIn, supabase } from '../lib/supabase';
@@ -37,7 +38,7 @@ export async function sendHeartbeat(items: HealthItem[], now: number): Promise<v
   }
 }
 
-/** Runs the photo job, the Daylio job, a stale place resend, then the heartbeat. One failing never stops the others. */
+/** Runs the photo job, the Daylio job, a stale place resend, the battery, then the heartbeat. One failing never stops the others. */
 export async function runPeriodic(now = Date.now()): Promise<void> {
   try {
     await runPhotoJob(now);
@@ -54,6 +55,11 @@ export async function runPeriodic(now = Date.now()): Promise<void> {
     await refreshStalePlace(now);
   } catch {
     // The next run tries again.
+  }
+  try {
+    await sendBattery();
+  } catch {
+    // The battery is a nicety on the site; the next run sends another.
   }
   try {
     await sendHeartbeat(evaluateHealth(await collectHealth(now)), now);

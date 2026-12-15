@@ -11,6 +11,7 @@ Every write comes from Mason's signed-in session on the phone. The server checks
 | What | How the phone writes it | Columns / arguments | Repeat send |
 | --- | --- | --- | --- |
 | Current place | insert into `now_place` (`TABLE.place`); do not ask for the row back | `city`, `region`, `country`, `private`, `time_zone` | adds a new row (newest wins) |
+| Battery | insert into `now_battery` (`TABLE.battery`); do not ask for the row back | `level` (whole percent, 0-100), `charging` | adds a new row (newest wins) |
 | Photo record | RPC `collector_add_photo` (`RPC.addPhoto`) | `p_path`, `p_asset_id`, `p_taken_at`, `p_width`, `p_height` | no-op |
 | Photo file | upload to bucket `photos` at `collector/<assetId>.jpg` | JPEG only, up to 25 MB | fails as a duplicate; treat as already uploaded |
 | Daylio export record | RPC `collector_add_daylio_export` (`RPC.addDaylioExport`) | `p_path`, `p_filename`, `p_size_bytes`, `p_modified_at` | no-op (same file name, size and modified time) |
@@ -39,7 +40,7 @@ The site shows `city, country` for a public place and `region, country` for a pr
 
 | Data | Read by |
 | --- | --- |
-| `now_place`, `collector_photo`, `collector_daylio_export`, `collector_heartbeat` | the site's server only (service role). Mason's session can insert but not read them. |
+| `now_place`, `now_battery`, `collector_photo`, `collector_daylio_export`, `collector_heartbeat` | the site's server only (service role). Mason's session can insert but not read them. |
 | `photos` bucket files | the site's server only (service role). **Never a public URL.** The site serves photos through its own route, which returns only photos that are not hidden. |
 | `daylio` bucket files | the site's server only (service role). |
 

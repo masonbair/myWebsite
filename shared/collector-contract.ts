@@ -1,7 +1,7 @@
 // Shared by the site (Next.js) and the phone app (Metro), so this file must never import anything.
 // The human-readable version is collector-contract.md; keep both in step with supabase/migrations/0007_collector.sql.
 
-export const TABLE = { place: "now_place" } as const;
+export const TABLE = { place: "now_place", battery: "now_battery" } as const;
 
 export const RPC = {
   addPhoto: "collector_add_photo",
@@ -22,6 +22,9 @@ export type PlaceRow = {
   private: boolean;
   time_zone: string | null;
 };
+
+/** A now_battery insert: level is a whole percent, 0-100. */
+export type BatteryRow = { level: number; charging: boolean };
 
 /** p_path must be `collector/<p_asset_id>.jpg` (asset id: letters, digits, `_`, `-`); p_taken_at is an ISO timestamp. */
 export type AddPhotoArgs = { p_path: string; p_asset_id: string; p_taken_at: string; p_width: number; p_height: number };
