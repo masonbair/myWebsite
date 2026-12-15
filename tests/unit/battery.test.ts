@@ -23,3 +23,10 @@ describe("readBattery", () => {
     await expect(readBattery(clientWith(null, new Error("down")), NOW)).rejects.toThrow("down");
   });
 });
+
+describe("readLatestBattery", () => {
+  it("returns the newest reading however old", async () => {
+    const { readLatestBattery } = await import("@/lib/battery");
+    expect(await readLatestBattery(clientWith({ level: 40, charging: false, created_at: "2026-12-01T10:00:00Z" }))).toEqual({ level: 40, charging: false, at: "2026-12-01T10:00:00Z" });
+  });
+});

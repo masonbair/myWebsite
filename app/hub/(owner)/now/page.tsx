@@ -1,12 +1,14 @@
-import { Cookie, MapPin, MusicNote } from "@phosphor-icons/react/dist/ssr";
+import { BatteryMedium, Cookie, MapPin, MusicNote } from "@phosphor-icons/react/dist/ssr";
 import Image from "next/image";
 import type { ReactNode } from "react";
+import { BatteryIcon } from "@/components/BatteryIcon";
 import { AppleMusicConnect } from "@/components/hub/AppleMusicConnect";
 import { BakeForm } from "@/components/hub/BakeForm";
 import { PhonePhotoCard } from "@/components/hub/PhonePhotoCard";
 import { PlacePrivacySwitch } from "@/components/hub/PlacePrivacySwitch";
 import { panel } from "@/components/hub/styles";
 import { musicStatus, type MusicStatus } from "@/lib/apple-music";
+import { isFresh, readLatestBattery, type PhoneBattery } from "@/lib/battery";
 import { requireOwner } from "@/lib/auth/require-owner";
 import { HUB_PHOTO_LIMIT, NO_PLACED_PHOTOS, readCollectorPhotos, readPlacedPhotos, type CollectorPhotoRow, type PlacedPhotos } from "@/lib/collector-photos";
 import { MAX_BAKE_NAME } from "@/lib/hub/now-input";
@@ -19,12 +21,13 @@ export const metadata = { title: "Now" };
 
 export default async function NowPage() {
   await requireOwner();
-  const [now, db, photos, placed, music] = await Promise.all([
+  const [now, db, photos, placed, music, battery] = await Promise.all([
     loadNow(),
     readNowRows(serviceClient()).catch(() => null),
     readCollectorPhotos(serviceClient(), { limit: HUB_PHOTO_LIMIT, includeHidden: true }).catch(() => null),
     readPlacedPhotos(serviceClient()).catch(() => NO_PLACED_PHOTOS),
     musicStatus(serviceClient()).catch((): MusicStatus => ({ state: "not-connected" })),
+    readLatestBattery(serviceClient()).catch(() => undefined),
   ]);
 
   return (
@@ -41,6 +44,9 @@ export default async function NowPage() {
         </Section>
         <Section id="apple-music" icon={<MusicNote size={18} weight="light" aria-hidden />} title="Apple Music">
           <MusicCard status={music} />
+        </Section>
+        <Section id="phone-battery" icon={<BatteryMedium size={18} weight="light" aria-hidden />} title="Phone battery">
+          <BatteryCard battery={battery} />
         </Section>
       </div>
 
@@ -174,6 +180,22 @@ function MusicCard({ status }: { status: MusicStatus }) {
       )}
       <p className="text-sm text-mute">Signed in {timeAgo(status.savedAt)}. Apple usually asks again after about 6 months, around {renewBy}.</p>
       <AppleMusicConnect again />
+    </>
+  );
+}
+
+function BatteryCard({ battery }: { battery: PhoneBattery | null | undefined }) {
+  if (battery === undefined) return <p className="text-sm text-mute">Couldn&apos;t read the battery just now.</p>;
+  if (!battery) return <p className="text-sm text-mute">No reading yet. Open Collector on the phone and tap Run now.</p>;
+  return (
+    <>
+      <p className="flex items-center gap-2 text-2xl font-bold text-ink">
+        <BatteryIcon battery={battery} size={28} />
+        {battery.level}%{battery.charging && <span className="text-base font-semibold text-mute">charging</span>}
+      </p>
+      <p className="text-sm text-mute">
+        Sent {timeAgo(battery.at)}. {isFresh(battery) ? "The site shows it on the place tile." : "Over 3 hours old, so the site hides it until the phone sends a new one."}
+      </p>
     </>
   );
 }

@@ -1,5 +1,5 @@
 import type { Icon } from "@phosphor-icons/react";
-import { BatteryCharging, BatteryEmpty, BatteryFull, BatteryHigh, BatteryLow, BatteryMedium, Cloud, CloudFog, CloudLightning, CloudMoon, CloudRain, CloudSnow, CloudSun, Moon, Sun } from "@phosphor-icons/react/dist/ssr";
+import { Cloud, CloudFog, CloudLightning, CloudMoon, CloudRain, CloudSnow, CloudSun, Moon, Sun } from "@phosphor-icons/react/dist/ssr";
 import { formatLocation } from "@/lib/location";
 import type { PublicEvent } from "@/lib/nearby/public";
 import type { Place } from "@/lib/now";
@@ -7,6 +7,7 @@ import { timeAgo } from "@/lib/time";
 import type { PhoneBattery } from "@/lib/battery";
 import type { Weather, WeatherKind } from "@/lib/weather";
 import Link from "next/link";
+import { BatteryIcon } from "@/components/BatteryIcon";
 import { focusRingOnColor, tag } from "@/components/ui/sticker";
 import { Prompt, Tile } from "../Tile";
 
@@ -50,16 +51,13 @@ function WeatherLine({ weather }: { weather: Weather }) {
 }
 
 function BatteryBadge({ battery }: { battery: PhoneBattery }) {
-  const BatteryIcon = battery.charging
-    ? BatteryCharging
-    : [BatteryEmpty, BatteryLow, BatteryMedium, BatteryHigh, BatteryFull][Math.min(4, Math.floor(battery.level / 20))];
   return (
     <p
       aria-label={`My phone is at ${battery.level}%${battery.charging ? " and charging" : ""}`}
       title={`Phone battery${battery.charging ? ", charging" : ""}`}
       className="flex shrink-0 items-center gap-1 font-mono text-xs font-semibold"
     >
-      <BatteryIcon size={20} weight="bold" aria-hidden />
+      <BatteryIcon battery={battery} size={20} />
       {battery.level}%
     </p>
   );
