@@ -37,6 +37,8 @@ export type EventDeps = {
   photos?: (() => Promise<unknown>) | null;
   /** One nearby events tick; null when the nearby Claude key is unset. */
   nearby?: (() => Promise<unknown>) | null;
+  /** Saves Apple Music plays heard since the last run; null when the Apple Music keys are unset. */
+  music?: (() => Promise<unknown>) | null;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -263,6 +265,10 @@ export async function handleEventRequest(request: Request, event: string, deps: 
     if (event === "nearby") {
       if (!deps.nearby) return json({ error: "nearby is not configured" }, 503);
       return json(await deps.nearby());
+    }
+    if (event === "music") {
+      if (!deps.music) return json({ error: "music is not configured" }, 503);
+      return json(await deps.music());
     }
     return json({ error: "not found" }, 404);
   } catch (e) {

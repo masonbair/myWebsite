@@ -8,7 +8,16 @@ const TOKEN_DAYS = 30;
 export const USER_TOKEN_KEY = "apple_music_user_token";
 const ARTWORK_PX = 300;
 
-export type Track = { name: string; artist: string; album: string | null; artwork: string | null; url: string | null };
+export type Track = {
+  id: string;
+  name: string;
+  artist: string;
+  album: string | null;
+  genres: string[];
+  durationMs: number | null;
+  artwork: string | null;
+  url: string | null;
+};
 export type MusicKeys = { teamId: string; keyId: string; privateKey: string };
 export type SavedUserToken = { token: string; savedAt: string };
 
@@ -31,7 +40,10 @@ export function developerToken(keys: MusicKeys, now = new Date()): string {
 }
 
 type Resource = {
+  id?: string;
   attributes?: {
+    genreNames?: string[];
+    durationInMillis?: number;
     name?: string;
     artistName?: string;
     albumName?: string;
@@ -47,34 +59,56 @@ function appleUrl(raw: string | undefined, hostEnd: string): string | null {
   return u.protocol === "https:" && (u.hostname === hostEnd || u.hostname.endsWith(`.${hostEnd}`)) ? u.href : null;
 }
 
-/** The first playable track in an Apple Music "recently played tracks" response. */
-export function firstTrack(body: { data?: Resource[] }): Track | null {
-  for (const item of body.data ?? []) {
+// "Music" is on nearly every song, so it says nothing about the genre.
+const GENRE_NOISE = new Set(["Music"]);
+
+/** The tracks in an Apple Music "recently played tracks" response, newest first, skipping entries with no name. */
+export function parseTracks(body: { data?: Resource[] }): Track[] {
+  return (body.data ?? []).flatMap((item) => {
     const a = item.attributes;
-    if (!a?.name || !a.artistName) continue;
+    if (!item.id || !a?.name || !a.artistName) return [];
     const art = a.artwork?.url?.replace("{w}", String(ARTWORK_PX)).replace("{h}", String(ARTWORK_PX));
-    return {
-      name: a.name,
-      artist: a.artistName,
-      album: a.albumName ?? null,
-      artwork: appleUrl(art, "mzstatic.com"),
-      url: appleUrl(a.url, "music.apple.com"),
-    };
-  }
-  return null;
+    return [
+      {
+        id: item.id,
+        name: a.name,
+        artist: a.artistName,
+        album: a.albumName ?? null,
+        genres: (a.genreNames ?? []).filter((g) => !GENRE_NOISE.has(g)),
+        durationMs: typeof a.durationInMillis === "number" ? a.durationInMillis : null,
+        artwork: appleUrl(art, "mzstatic.com"),
+        url: appleUrl(a.url, "music.apple.com"),
+      },
+    ];
+  });
 }
 
 export class MusicAuthError extends Error {}
 
-/** Mason's most recently played track; throws MusicAuthError when Apple rejects either token. */
-export async function fetchLastTrack(devToken: string, userToken: string, fetchFn: typeof fetch = fetch): Promise<Track | null> {
-  const res = await fetchFn(`${API}/me/recent/played/tracks?limit=5`, {
+const PAGE = 30;
+const HISTORY = 50;
+
+async function recentPage(devToken: string, userToken: string, offset: number, fetchFn: typeof fetch): Promise<Track[]> {
+  const res = await fetchFn(`${API}/me/recent/played/tracks?limit=${Math.min(PAGE, HISTORY - offset)}&offset=${offset}`, {
     headers: { Authorization: `Bearer ${devToken}`, "Music-User-Token": userToken },
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (res.status === 401 || res.status === 403) throw new MusicAuthError(`apple music ${res.status}`);
   if (!res.ok) throw new Error(`apple music ${res.status}`);
-  return firstTrack(await res.json());
+  return parseTracks(await res.json());
+}
+
+/** Mason's recently played tracks, newest first; `all` reads Apple's whole ~50-song history instead of one page. Throws MusicAuthError when Apple rejects either token. */
+export async function fetchRecentTracks(devToken: string, userToken: string, fetchFn: typeof fetch = fetch, all = false): Promise<Track[]> {
+  const first = await recentPage(devToken, userToken, 0, fetchFn);
+  if (!all || first.length < PAGE) return first;
+  // The second page is extra; a failure there still leaves the newest 30.
+  const rest = await recentPage(devToken, userToken, PAGE, fetchFn).catch((err) => {
+    if (err instanceof MusicAuthError) throw err;
+    console.error("apple music second page failed", err);
+    return [];
+  });
+  return [...first, ...rest];
 }
 
 export async function readUserToken(client: SupabaseClient): Promise<SavedUserToken | null> {
@@ -104,7 +138,8 @@ export async function musicStatus(client: SupabaseClient, env = process.env, fet
   const saved = await readUserToken(client);
   if (!saved) return { state: "not-connected" };
   try {
-    return { state: "ok", savedAt: saved.savedAt, track: await fetchLastTrack(developerToken(keys), saved.token, fetchFn) };
+    const [track] = await fetchRecentTracks(developerToken(keys), saved.token, fetchFn);
+    return { state: "ok", savedAt: saved.savedAt, track: track ?? null };
   } catch (err) {
     console.error("apple music failed", err);
     return { state: err instanceof MusicAuthError ? "expired" : "error", savedAt: saved.savedAt };

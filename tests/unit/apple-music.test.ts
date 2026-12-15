@@ -1,6 +1,7 @@
 import { generateKeyPairSync, verify } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { developerToken, fetchLastTrack, firstTrack, MusicAuthError, musicKeys } from "@/lib/apple-music";
+import { developerToken, fetchRecentTracks, MusicAuthError, musicKeys, parseTracks } from "@/lib/apple-music";
+import { newPlays, playRows } from "@/lib/apple-music-plays";
 
 const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const pem = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
@@ -27,7 +28,10 @@ describe("developerToken", () => {
 });
 
 const song = {
+  id: "1146195719",
   attributes: {
+    genreNames: ["R&B/Soul", "Music"],
+    durationInMillis: 184_000,
     name: "Pink + White",
     artistName: "Frank Ocean",
     albumName: "Blonde",
@@ -36,10 +40,13 @@ const song = {
   },
 };
 
-describe("firstTrack", () => {
-  it("takes the newest song and sizes its cover", () => {
-    expect(firstTrack({ data: [song, { attributes: { name: "Older", artistName: "X" } }] })).toEqual({
+describe("parseTracks", () => {
+  it("reads each song with its cover sized and the catch-all genre dropped", () => {
+    expect(parseTracks({ data: [song, { id: "2", attributes: { name: "Older", artistName: "X" } }] })[0]).toEqual({
+      id: "1146195719",
       name: "Pink + White",
+      genres: ["R&B/Soul"],
+      durationMs: 184_000,
       artist: "Frank Ocean",
       album: "Blonde",
       artwork: "https://is1-ssl.mzstatic.com/image/thumb/x/300x300bb.jpg",
@@ -48,22 +55,64 @@ describe("firstTrack", () => {
   });
 
   it("drops links that are not Apple's and skips entries with no name", () => {
-    const odd = { attributes: { ...song.attributes, artwork: { url: "https://evil.example/{w}x{h}.jpg" }, url: "http://music.apple.com/x" } };
-    expect(firstTrack({ data: [{ attributes: {} }, odd] })).toMatchObject({ name: "Pink + White", artwork: null, url: null });
-    expect(firstTrack({})).toBeNull();
+    const odd = { id: "9", attributes: { ...song.attributes, artwork: { url: "https://evil.example/{w}x{h}.jpg" }, url: "http://music.apple.com/x" } };
+    const tracks = parseTracks({ data: [{ id: "0", attributes: {} }, odd] });
+    expect(tracks).toHaveLength(1);
+    expect(tracks[0]).toMatchObject({ name: "Pink + White", artwork: null, url: null });
+    expect(parseTracks({})).toEqual([]);
   });
 });
 
-describe("fetchLastTrack", () => {
+describe("fetchRecentTracks", () => {
   it("sends both tokens and flags a rejected sign-in", async () => {
     let headers: Headers | undefined;
-    const ok = await fetchLastTrack("dev", "user", async (_url, init) => {
+    const [ok] = await fetchRecentTracks("dev", "user", async (_url, init) => {
       headers = new Headers(init?.headers);
       return Response.json({ data: [song] });
     });
-    expect(ok?.name).toBe("Pink + White");
+    expect(ok.name).toBe("Pink + White");
     expect(headers?.get("authorization")).toBe("Bearer dev");
     expect(headers?.get("music-user-token")).toBe("user");
-    await expect(fetchLastTrack("dev", "user", async () => new Response("", { status: 403 }))).rejects.toBeInstanceOf(MusicAuthError);
+    await expect(fetchRecentTracks("dev", "user", async () => new Response("", { status: 403 }))).rejects.toBeInstanceOf(MusicAuthError);
+  });
+
+  it("reads the second page for the whole history, and keeps the first if that page fails", async () => {
+    const page = (n: number, from: number) => ({ data: Array.from({ length: n }, (_, i) => ({ ...song, id: String(from + i) })) });
+    const urls: string[] = [];
+    const all = await fetchRecentTracks("d", "u", async (url) => {
+      urls.push(String(url));
+      return Response.json(String(url).includes("offset=30") ? page(20, 30) : page(30, 0));
+    }, true);
+    expect(all).toHaveLength(50);
+    expect(urls[1]).toContain("limit=20&offset=30");
+    const firstOnly = await fetchRecentTracks("d", "u", async (url) => (String(url).includes("offset=30") ? new Response("", { status: 500 }) : Response.json(page(30, 0))), true);
+    expect(firstOnly).toHaveLength(30);
+  });
+});
+
+const t = (id: string) => ({ id, name: `Song ${id}`, artist: "A", album: null, genres: [], durationMs: null, artwork: null, url: null });
+
+describe("newPlays", () => {
+  it("takes the songs above where last run's newest one now sits", () => {
+    expect(newPlays(["a", "b", "c"], ["x", "y", "a", "b", "c"].map(t)).map((p) => p.id)).toEqual(["x", "y"]);
+    expect(newPlays(["a", "b"], ["a", "b"].map(t))).toEqual([]);
+  });
+
+  it("counts a replayed older song once, whether Apple moves it up or lists it twice", () => {
+    expect(newPlays(["a", "b", "c"], ["b", "a", "c"].map(t)).map((p) => p.id)).toEqual(["b"]);
+    expect(newPlays(["a", "b", "c"], ["b", "a", "b", "c"].map(t)).map((p) => p.id)).toEqual(["b"]);
+  });
+
+  it("takes everything on the first run, or when more than the whole history played since", () => {
+    expect(newPlays([], ["a", "b"].map(t))).toHaveLength(2);
+    expect(newPlays(["gone"], ["a", "b"].map(t))).toHaveLength(2);
+  });
+});
+
+describe("playRows", () => {
+  it("dates plays a second apart, newest latest", () => {
+    const rows = playRows(["a", "b"].map(t), new Date("2026-12-15T16:07:00Z"), true);
+    expect(rows.map((r) => r.seen_at)).toEqual(["2026-12-15T16:07:00.000Z", "2026-12-15T16:06:59.000Z"]);
+    expect(rows[0]).toMatchObject({ song_id: "a", before_tracking: true });
   });
 });

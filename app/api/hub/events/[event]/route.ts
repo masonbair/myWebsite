@@ -1,5 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { anthropicClient } from "@/lib/ai/claude";
+import { musicKeys } from "@/lib/apple-music";
+import { runMusicJob } from "@/lib/apple-music-plays";
 import { createSnapshotSource, runBackup, vercelBlobs } from "@/lib/hub/backup";
 import { DEFAULT_TIME_ZONE, handleEventRequest, masonTimeZone, readLatestPlaceZone } from "@/lib/hub/events";
 import { createHubStore } from "@/lib/hub/store";
@@ -102,6 +104,15 @@ function nearbyRunner() {
   };
 }
 
+function musicRunner() {
+  if (!musicKeys()) return null;
+  return async () => {
+    const result = await runMusicJob(serviceClient());
+    if (result.added > 0) revalidatePath("/music");
+    return result;
+  };
+}
+
 // Called by pg_cron and the items trigger through pg_net; the service role still cannot complete or delete anything.
 export async function POST(request: Request, ctx: { params: Promise<{ event: string }> }) {
   const { event } = await ctx.params;
@@ -124,5 +135,6 @@ export async function POST(request: Request, ctx: { params: Promise<{ event: str
     learn: learnRunner(),
     photos: photosRunner(),
     nearby: nearbyRunner(),
+    music: musicRunner(),
   });
 }
