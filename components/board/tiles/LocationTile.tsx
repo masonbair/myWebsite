@@ -1,7 +1,10 @@
+import type { Icon } from "@phosphor-icons/react";
+import { Cloud, CloudFog, CloudLightning, CloudMoon, CloudRain, CloudSnow, CloudSun, Moon, Sun } from "@phosphor-icons/react/dist/ssr";
 import { formatLocation } from "@/lib/location";
 import type { PublicEvent } from "@/lib/nearby/public";
 import type { Place } from "@/lib/now";
 import { timeAgo } from "@/lib/time";
+import type { Weather, WeatherKind } from "@/lib/weather";
 import Link from "next/link";
 import { focusRingOnColor, tag } from "@/components/ui/sticker";
 import { Prompt, Tile } from "../Tile";
@@ -23,8 +26,40 @@ function CountryStamp({ count }: { count: number }) {
   );
 }
 
+const ICONS: Record<WeatherKind, [day: Icon, night: Icon]> = {
+  clear: [Sun, Moon],
+  partly: [CloudSun, CloudMoon],
+  cloudy: [Cloud, Cloud],
+  fog: [CloudFog, CloudFog],
+  drizzle: [CloudRain, CloudRain],
+  rain: [CloudRain, CloudRain],
+  snow: [CloudSnow, CloudSnow],
+  storm: [CloudLightning, CloudLightning],
+};
+
+function WeatherLine({ weather }: { weather: Weather }) {
+  const WeatherIcon = ICONS[weather.kind][weather.day ? 0 : 1];
+  const tempF = Math.round((weather.tempC * 9) / 5 + 32);
+  return (
+    <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold">
+      <WeatherIcon size={18} weight="bold" aria-hidden />
+      {weather.tempC}°C ({tempF}°F), {weather.words}
+    </p>
+  );
+}
+
 // Server-only by design: a private place still carries its city, and only formatLocation's output may reach HTML.
-export function LocationTile({ place, countriesVisited, nearby = [] }: { place: Place | null; countriesVisited: number; nearby?: PublicEvent[] }) {
+export function LocationTile({
+  place,
+  countriesVisited,
+  nearby = [],
+  weather = null,
+}: {
+  place: Place | null;
+  countriesVisited: number;
+  nearby?: PublicEvent[];
+  weather?: Weather | null;
+}) {
   const showStamp = !place || countriesVisited > 0;
   return (
     <Tile tilt="left" core="group flex flex-col justify-between gap-5 bg-tea p-6 text-night">
@@ -38,7 +73,8 @@ export function LocationTile({ place, countriesVisited, nearby = [] }: { place: 
         <>
           <div>
             <p className="text-3xl leading-none font-bold tracking-tight">{formatLocation(place)}</p>
-            <p className="mt-2 text-sm font-medium">updated {timeAgo(place.updatedAt)}</p>
+            {weather && <WeatherLine weather={weather} />}
+            <p className={`${weather ? "mt-0.5" : "mt-2"} text-sm font-medium`}>updated {timeAgo(place.updatedAt)}</p>
           </div>
           {nearby.length > 0 && (
             <div className="min-w-0">

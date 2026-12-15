@@ -7,6 +7,7 @@ import { localDate } from "@/lib/ideas/resurface";
 import { readPublicTrends, type PublicTrends } from "@/lib/news/public";
 import { loadNow, parseNow, type NowData } from "@/lib/now";
 import { serviceClient } from "@/lib/supabase/server";
+import { getWeather, type Weather } from "@/lib/weather";
 
 /** `sunOffsetMinutes` is Mason's UTC offset; only the number reaches the page, never the zone name. */
 export type Board = {
@@ -16,6 +17,8 @@ export type Board = {
   films: Film[];
   /** Events from this week's nearby list, only when it is for the public city Mason is in now. */
   nearby: PublicEvent[];
+  /** Weather in Mason's city now; null at a private place or when Open-Meteo doesn't answer. */
+  weather: Weather | null;
   sunOffsetMinutes: number | null;
 };
 
@@ -26,6 +29,7 @@ type Deps = {
   films?: () => Promise<Film[]>;
   weekly?: () => Promise<WeeklyRun | null>;
   zone?: () => Promise<string>;
+  weather?: (place: NowData["place"]) => Promise<Weather | null>;
 };
 
 // Promise.resolve().then also catches a source that throws before returning a promise.
@@ -50,9 +54,11 @@ export async function getBoard(deps: Deps = {}): Promise<Board> {
     settle(deps.weekly ?? (() => readLatestWeekly(serviceClient())), null),
     settle(deps.zone ?? (() => masonTimeZone(serviceClient())), process.env.HUB_TIME_ZONE || null),
   ]);
+  // Needs the place, so it starts once the others are in; Open-Meteo answers from the fetch cache most hours.
+  const weather = await settle(() => (deps.weather ?? getWeather)(now.place), null);
   const at = new Date();
   const nearby = zone ? publicPicks(weekly, now.place, localDate(at, zone)) : [];
-  return { now, github, trends, films, nearby, sunOffsetMinutes: zone ? offsetMinutesAt(zone, at) : null };
+  return { now, github, trends, films, nearby, weather, sunOffsetMinutes: zone ? offsetMinutesAt(zone, at) : null };
 }
 
 const FULL = "md:col-span-6 lg:col-span-12";
