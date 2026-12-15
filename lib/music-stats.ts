@@ -4,7 +4,7 @@ import type { PlayRow } from "./apple-music-plays";
 const DAY_MS = 86_400_000;
 const TOP = 10;
 const DAYS_SHOWN = 30;
-const RECENT = 20;
+const RECENT = 40;
 const MAX_ROWS = 20_000;
 
 export type SongCount = { id: string; name: string; artist: string; artwork: string | null; url: string | null; plays: number };
@@ -48,6 +48,7 @@ export function musicStats(rows: PlayRow[], now = new Date()): MusicStats {
     const date = new Date(today - (DAYS_SHOWN - 1 - i) * DAY_MS).toISOString().slice(0, 10);
     return { date, plays: perDay.get(date) ?? 0 };
   });
+  const seen = new Set<string>();
   const song = (r: PlayRow) => ({ id: r.song_id, name: r.name, artist: r.artist, artwork: r.artwork, url: r.url });
   return {
     countingSince: live.at(-1)?.seen_at ?? null,
@@ -59,7 +60,11 @@ export function musicStats(rows: PlayRow[], now = new Date()): MusicStats {
     topArtists: tally(rows, (r) => [r.artist], (r, name) => ({ name, artwork: r.artwork })).slice(0, TOP),
     topGenres: tally(rows, (r) => r.genres, (_, name) => ({ name })).slice(0, TOP),
     days,
-    recent: rows.slice(0, RECENT).map((r) => ({ ...song(r), seenAt: r.seen_at })),
+    // One cover per song, so an album played on repeat doesn't fill the wall.
+    recent: rows
+      .filter((r) => !seen.has(r.song_id) && seen.add(r.song_id))
+      .slice(0, RECENT)
+      .map((r) => ({ ...song(r), seenAt: r.seen_at })),
   };
 }
 

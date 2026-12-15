@@ -27,6 +27,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${siteUrl}/coffee`, lastModified: new Date(coffeeUpdated), changeFrequency: "monthly", priority: 0.8 },
     { url: `${siteUrl}/places`, lastModified: await placesUpdated(), changeFrequency: "weekly", priority: 0.6 },
     { url: `${siteUrl}/moving`, changeFrequency: "daily", priority: 0.5 },
+    { url: `${siteUrl}/music`, changeFrequency: "daily", priority: 0.5 },
   ];
   const trends = await readPublicTrends();
   // /trends is left out while it has nothing to show, matching its noindex tag.

@@ -233,3 +233,20 @@ html[data-lean] :is([data-board-grid], [data-coffee-grid]) [data-tile] .shadow-t
   }
 }
 
+
+/* The sound wave beside a song on /music: each bar grows from the bottom, out of step with the others. */
+@keyframes sound-wave {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sound-wave > span {
+    animation: sound-wave 0.9s ease-in-out infinite;
+  }
+}

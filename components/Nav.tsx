@@ -1,5 +1,6 @@
 import { NavActions } from "./NavActions";
 import { NavLinks } from "./NavLinks";
+import { NowPlaying } from "./NowPlaying";
 import type { NavLink } from "./NavMenu";
 import { focusRing } from "./ui/sticker";
 
@@ -41,6 +42,7 @@ export function Nav() {
           <span aria-hidden className="caret text-accent-ink" />
         </a>
         <div className="flex items-center gap-2">
+          <NowPlaying />
           <NavLinks links={links} />
           <NavActions links={links} />
         </div>
