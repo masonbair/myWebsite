@@ -1,7 +1,8 @@
 import { generateKeyPairSync, verify } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { developerToken, fetchRecentTracks, MusicAuthError, musicKeys, parseTracks } from "@/lib/apple-music";
-import { newPlays, playRows } from "@/lib/apple-music-plays";
+import { newPlays, playRows, type PlayRow } from "@/lib/apple-music-plays";
+import { musicStats } from "@/lib/music-stats";
 
 const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const pem = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
@@ -114,5 +115,43 @@ describe("playRows", () => {
     const rows = playRows(["a", "b"].map(t), new Date("2026-12-15T16:07:00Z"), true);
     expect(rows.map((r) => r.seen_at)).toEqual(["2026-12-15T16:07:00.000Z", "2026-12-15T16:06:59.000Z"]);
     expect(rows[0]).toMatchObject({ song_id: "a", before_tracking: true });
+  });
+});
+
+describe("musicStats", () => {
+  const row = (id: string, seen: string, extra: Partial<PlayRow> = {}): PlayRow => ({
+    seen_at: seen,
+    song_id: id,
+    name: `Song ${id}`,
+    artist: id === "c" ? "Other" : "Claud",
+    album: null,
+    genres: id === "c" ? ["Pop"] : ["Alternative", "Pop"],
+    artwork: null,
+    url: null,
+    duration_ms: 180_000,
+    before_tracking: false,
+    ...extra,
+  });
+
+  it("counts plays, top songs, artists and genres, and plays per day", () => {
+    const rows = [
+      row("a", "2026-12-15T16:07:00Z"),
+      row("b", "2026-12-15T16:06:59Z"),
+      row("a", "2026-12-14T09:07:00Z"),
+      row("c", "2026-12-14T09:06:59Z", { before_tracking: true }),
+    ];
+    const s = musicStats(rows, new Date("2026-12-15T18:00:00Z"));
+    expect(s).toMatchObject({ plays: 4, minutes: 12, songs: 3, artists: 2, countingSince: "2026-12-14T09:07:00Z" });
+    expect(s.topSongs[0]).toMatchObject({ id: "a", plays: 2 });
+    expect(s.topArtists.map((a) => [a.name, a.plays])).toEqual([["Claud", 3], ["Other", 1]]);
+    expect(s.topGenres.map((g) => [g.name, g.plays])).toEqual([["Pop", 4], ["Alternative", 3]]);
+    expect(s.days).toHaveLength(30);
+    expect(s.days.at(-1)).toEqual({ date: "2026-12-15", plays: 2 });
+    expect(s.days.at(-2)).toEqual({ date: "2026-12-14", plays: 1 });
+    expect(s.recent[0]).toMatchObject({ id: "a", seenAt: "2026-12-15T16:07:00Z" });
+  });
+
+  it("has no counting date before the first live play", () => {
+    expect(musicStats([row("a", "2026-12-15T16:07:00Z", { before_tracking: true })]).countingSince).toBeNull();
   });
 });
