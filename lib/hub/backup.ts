@@ -1,3 +1,4 @@
+import { USER_TOKEN_KEY } from "@/lib/apple-music";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { del, list, put } from "@vercel/blob";
 import { ITEM_URL_BASE } from "./store";
@@ -329,7 +330,8 @@ export function createSnapshotSource(client: SupabaseClient): SnapshotSource {
     },
     async hubState() {
       const rows = await all<{ key: string; value: unknown }>("hub_state", "key");
-      return Object.fromEntries(rows.map((r) => [r.key, r.value]));
+      // A saved sign-in token is a secret; backups are files that outlive it.
+      return Object.fromEntries(rows.filter((r) => r.key !== USER_TOKEN_KEY).map((r) => [r.key, r.value]));
     },
     async memoFiles() {
       const rows = await all<{

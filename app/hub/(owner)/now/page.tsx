@@ -1,10 +1,12 @@
-import { Cookie, MapPin } from "@phosphor-icons/react/dist/ssr";
+import { Cookie, MapPin, MusicNote } from "@phosphor-icons/react/dist/ssr";
 import Image from "next/image";
 import type { ReactNode } from "react";
+import { AppleMusicConnect } from "@/components/hub/AppleMusicConnect";
 import { BakeForm } from "@/components/hub/BakeForm";
 import { PhonePhotoCard } from "@/components/hub/PhonePhotoCard";
 import { PlacePrivacySwitch } from "@/components/hub/PlacePrivacySwitch";
 import { panel } from "@/components/hub/styles";
+import { musicStatus, type MusicStatus } from "@/lib/apple-music";
 import { requireOwner } from "@/lib/auth/require-owner";
 import { HUB_PHOTO_LIMIT, NO_PLACED_PHOTOS, readCollectorPhotos, readPlacedPhotos, type CollectorPhotoRow, type PlacedPhotos } from "@/lib/collector-photos";
 import { MAX_BAKE_NAME } from "@/lib/hub/now-input";
@@ -17,11 +19,12 @@ export const metadata = { title: "Now" };
 
 export default async function NowPage() {
   await requireOwner();
-  const [now, db, photos, placed] = await Promise.all([
+  const [now, db, photos, placed, music] = await Promise.all([
     loadNow(),
     readNowRows(serviceClient()).catch(() => null),
     readCollectorPhotos(serviceClient(), { limit: HUB_PHOTO_LIMIT, includeHidden: true }).catch(() => null),
     readPlacedPhotos(serviceClient()).catch(() => NO_PLACED_PHOTOS),
+    musicStatus(serviceClient()).catch((): MusicStatus => ({ state: "not-connected" })),
   ]);
 
   return (
@@ -35,6 +38,9 @@ export default async function NowPage() {
         </Section>
         <Section id="last-bake" icon={<Cookie size={18} weight="light" aria-hidden />} title="Last bake">
           {now.bake ? <BakeCard bake={now.bake} /> : <p className="text-sm text-mute">No bake logged yet.</p>}
+        </Section>
+        <Section id="apple-music" icon={<MusicNote size={18} weight="light" aria-hidden />} title="Apple Music">
+          <MusicCard status={music} />
         </Section>
       </div>
 
@@ -139,5 +145,35 @@ function BakeCard({ bake }: { bake: Bake }) {
         </p>
       </div>
     </div>
+  );
+}
+
+const SIGN_IN_DAYS = 180;
+
+function MusicCard({ status }: { status: MusicStatus }) {
+  if (status.state === "no-keys") return <p className="text-sm text-mute">The Apple Music keys are missing in Vercel.</p>;
+  if (status.state === "not-connected") return <AppleMusicConnect again={false} />;
+  const renewBy = new Date(Date.parse(status.savedAt) + SIGN_IN_DAYS * 86_400_000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  if (status.state === "expired") {
+    return (
+      <>
+        <p className="text-sm text-ink">Apple stopped accepting the sign-in. The site shows no song until you sign in again.</p>
+        <AppleMusicConnect again />
+      </>
+    );
+  }
+  if (status.state === "error") return <p className="text-sm text-mute">Apple Music didn&apos;t answer just now. It tries again on the next visit.</p>;
+  return (
+    <>
+      {status.track ? (
+        <p className="text-sm text-ink">
+          Last played: <span className="font-semibold">{status.track.name}</span> by {status.track.artist}
+        </p>
+      ) : (
+        <p className="text-sm text-mute">Connected. No recently played songs yet.</p>
+      )}
+      <p className="text-sm text-mute">Signed in {timeAgo(status.savedAt)}. Apple usually asks again after about 6 months, around {renewBy}.</p>
+      <AppleMusicConnect again />
+    </>
   );
 }
