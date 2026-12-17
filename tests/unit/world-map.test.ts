@@ -79,6 +79,11 @@ describe("worldMapData north america", () => {
     expect(map.stars.map((s) => s.city).sort()).toEqual(["Grand Canyon", "Mexico City", "New York"]);
   });
 
+  it("puts Mason's Burlington in Vermont", () => {
+    const map = worldMapData(stats(["United States"], [["Burlington", "United States"]]), "north-america");
+    expect(map.visited.map((c) => c.name)).toEqual(["Vermont"]);
+  });
+
   it("keeps the state of Georgia apart from the country", () => {
     const map = worldMapData(stats(["Georgia"], [["Tbilisi", "Georgia"]]), "north-america");
     expect(map.visited).toEqual([]);

@@ -108,6 +108,8 @@ export const extraCityPoints: Record<string, [number, number]> = {
   "Antigua|Guatemala": [-90.73, 14.56],
   "Bruges|Belgium": [3.22, 51.21],
   "Bugøynes|Norway": [29.65, 69.97],
+  // The biggest Burlington is in North Carolina; Mason's is the Vermont one.
+  "Burlington|United States": [-73.21, 44.48],
   "Caminito del Rey|Spain": [-4.79, 36.93],
   "Cologne|Germany": [6.96, 50.94],
   "Grand Canyon|United States": [-112.14, 36.05],
