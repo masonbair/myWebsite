@@ -8,7 +8,7 @@ import type { GeometryCollection, Topology } from "topojson-specification";
 import usStates from "us-atlas/states-10m.json";
 import world from "world-atlas/countries-110m.json";
 import world50 from "world-atlas/countries-50m.json";
-import { extraCityPoints } from "@/content/places";
+import { extraCityPoints, pastStates } from "@/content/places";
 import { norm, type PlaceStats } from "./places-ask";
 
 /** Natural Earth shapes (public domain, via world-atlas). Tiny states such as Andorra or Malta are not in the world map. */
@@ -163,7 +163,7 @@ export type WorldMapData = {
 /** Every country shape in the view, the visited ones marked, and a star for each city with a known spot inside it. On North America a state counts as visited when one of the cities is in it. */
 export function worldMapData(stats: PlaceStats, view: MapView = "world"): WorldMapData {
   const map = baseMap(view);
-  const visited = new Set(stats.countries.map((c) => atlasKey(c.country)));
+  const visited = new Set([...stats.countries.map((c) => atlasKey(c.country)), ...pastStates.map(stateKey)]);
   const stars: MapStar[] = [];
   for (const c of stats.cities) {
     let at: [number, number] | null = null;

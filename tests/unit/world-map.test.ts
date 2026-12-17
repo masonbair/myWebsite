@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import countryNames from "@/apps/collector/src/place/countries.json";
-import { pastPlaces } from "@/content/places";
+import { pastPlaces, pastStates } from "@/content/places";
 import { buildPlaceStats, type PlaceStats } from "@/lib/places";
 import { landSvg, worldMapData } from "@/lib/world-map";
 
@@ -75,18 +75,25 @@ describe("worldMapData north america", () => {
       stats(["United States", "Mexico", "Germany"], [["New York", "United States"], ["Grand Canyon", "United States"], ["Mexico City", "Mexico"], ["Munich", "Germany"]]),
       "north-america",
     );
-    expect(map.visited.map((c) => c.name).sort()).toEqual(["Arizona", "Mexico", "New York"]);
+    expect(map.visited.map((c) => c.name).sort()).toEqual(["Arizona", "Mexico", "New York", ...pastStates].sort());
     expect(map.stars.map((s) => s.city).sort()).toEqual(["Grand Canyon", "Mexico City", "New York"]);
   });
 
   it("puts Mason's Burlington in Vermont", () => {
     const map = worldMapData(stats(["United States"], [["Burlington", "United States"]]), "north-america");
-    expect(map.visited.map((c) => c.name)).toEqual(["Vermont"]);
+    expect(map.visited.map((c) => c.name)).toContain("Vermont");
+    expect(map.visited.map((c) => c.name)).not.toContain("North Carolina");
+  });
+
+  it("fills a state Mason has been to without a city, with no star", () => {
+    const map = worldMapData(stats([]), "north-america");
+    expect(map.visited.map((c) => c.name).sort()).toEqual(["Kentucky", "Virginia", "West Virginia"]);
+    expect(map.stars).toEqual([]);
   });
 
   it("keeps the state of Georgia apart from the country", () => {
     const map = worldMapData(stats(["Georgia"], [["Tbilisi", "Georgia"]]), "north-america");
-    expect(map.visited).toEqual([]);
+    expect(map.visited.map((c) => c.name)).not.toContain("Georgia");
   });
 
   it("reaches from Alaska to Puerto Rico", () => {

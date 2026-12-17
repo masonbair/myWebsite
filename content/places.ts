@@ -104,6 +104,9 @@ export const pastPlaces: PastPlace[] = [
 export const pastCountryCount = new Set(pastPlaces.map((p) => p.country)).size;
 
 /** Map spots, as [longitude, latitude], for listed places the phone's city table lacks or spells differently. */
+/** US states Mason has been to without a city to star, filled in on the North America map. */
+export const pastStates: string[] = ["Kentucky", "Virginia", "West Virginia"];
+
 export const extraCityPoints: Record<string, [number, number]> = {
   "Antigua|Guatemala": [-90.73, 14.56],
   "Bruges|Belgium": [3.22, 51.21],
