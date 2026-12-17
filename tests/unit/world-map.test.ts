@@ -85,6 +85,11 @@ describe("worldMapData north america", () => {
     expect(map.visited.map((c) => c.name)).not.toContain("North Carolina");
   });
 
+  it("puts Newark in New Jersey", () => {
+    const map = worldMapData(stats(["United States"], [["Newark", "United States"]]), "north-america");
+    expect(map.visited.map((c) => c.name)).toContain("New Jersey");
+  });
+
   it("fills a state Mason has been to without a city, with no star", () => {
     const map = worldMapData(stats([]), "north-america");
     expect(map.visited.map((c) => c.name).sort()).toEqual(["Kentucky", "Virginia", "West Virginia"]);
