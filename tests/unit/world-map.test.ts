@@ -85,6 +85,11 @@ describe("worldMapData north america", () => {
     expect(map.visited.map((c) => c.name)).not.toContain("North Carolina");
   });
 
+  it("puts Austin in Texas and New Orleans in Louisiana", () => {
+    const map = worldMapData(stats(["United States"], [["Austin", "United States"], ["New Orleans", "United States"]]), "north-america");
+    expect(map.visited.map((c) => c.name)).toEqual(expect.arrayContaining(["Texas", "Louisiana"]));
+  });
+
   it("puts Newark in New Jersey", () => {
     const map = worldMapData(stats(["United States"], [["Newark", "United States"]]), "north-america");
     expect(map.visited.map((c) => c.name)).toContain("New Jersey");

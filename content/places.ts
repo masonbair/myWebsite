@@ -10,6 +10,8 @@ export const pastPlaces: PastPlace[] = [
       "Boston",
       "Burlington",
       "Newark",
+      "Austin",
+      "New Orleans",
       "Washington",
       "Myrtle Beach",
       "Orlando",
