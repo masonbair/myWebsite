@@ -101,6 +101,13 @@ describe("worldMapData north america", () => {
     expect(map.stars).toEqual([]);
   });
 
+  it("doesn't fill a far-off island of a visited country", () => {
+    const map = worldMapData(stats(["The Netherlands", "Mexico"]), "north-america");
+    expect(map.visited.map((c) => c.name)).not.toContain("Netherlands");
+    expect(map.visited.map((c) => c.name)).toContain("Mexico");
+    expect(worldMapData(stats(["The Netherlands"]), "europe").visited.map((c) => c.name)).toEqual(["Netherlands"]);
+  });
+
   it("keeps the state of Georgia apart from the country", () => {
     const map = worldMapData(stats(["Georgia"], [["Tbilisi", "Georgia"]]), "north-america");
     expect(map.visited.map((c) => c.name)).not.toContain("Georgia");

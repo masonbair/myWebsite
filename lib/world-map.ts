@@ -1,7 +1,7 @@
 import "server-only";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { geoAzimuthalEqualArea, geoContains, geoNaturalEarth1, geoPath } from "d3-geo";
+import { geoArea, geoAzimuthalEqualArea, geoCentroid, geoContains, geoNaturalEarth1, geoPath } from "d3-geo";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 import { feature } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
@@ -33,7 +33,8 @@ const ATLAS_NAMES: Record<string, string> = {
 };
 const atlasKey = (country: string) => ATLAS_NAMES[norm(country)] ?? norm(country);
 
-type Shape = { key: string; name: string; d: string };
+/** `home`: the country's biggest piece of land is in the frame, so a close-up doesn't fill in a far-off island (Bonaire, counted as the Netherlands, off Venezuela). */
+type Shape = { key: string; name: string; d: string; home: boolean };
 type BaseMap = { width: number; height: number; shapes: Shape[]; states: Land[]; project: (lngLat: [number, number]) => [number, number] | null };
 
 export type MapView = "world" | "europe" | "north-america";
@@ -79,6 +80,15 @@ const CLOSE_UPS = {
   "north-america": { centre: [100, -45], frame: NORTH_AMERICA_FRAME },
 } as const;
 
+/** The biggest polygon of a country. */
+function mainland(f: Land): Feature {
+  if (f.geometry.type !== "MultiPolygon") return f;
+  const parts = f.geometry.coordinates.map((coordinates) => ({ type: "Feature" as const, properties: {}, geometry: { type: "Polygon" as const, coordinates } }));
+  return parts.reduce((a, b) => (geoArea(b) > geoArea(a) ? b : a));
+}
+
+const inFrame = (xy: [number, number] | null, height: number) => !!xy && xy[0] >= 0 && xy[0] <= WIDTH && xy[1] >= 0 && xy[1] <= height;
+
 /** A projected map, built once per server instance. The world leaves out Antarctica so the land fills the frame. */
 function baseMap(view: MapView): BaseMap {
   const cached = bases.get(view);
@@ -106,13 +116,13 @@ function baseMap(view: MapView): BaseMap {
     width: WIDTH,
     height,
     shapes: [
-      ...land.map((f) => ({ key: norm(f.properties.name), name: f.properties.name, d: path(f) ?? "" })),
-      ...states.map((f) => ({ key: stateKey(f.properties.name), name: f.properties.name, d: path(f) ?? "" })),
+      ...land.map((f) => ({ key: norm(f.properties.name), name: f.properties.name, d: path(f) ?? "", home: view === "world" || inFrame(projection(geoCentroid(mainland(f))), height) })),
+      ...states.map((f) => ({ key: stateKey(f.properties.name), name: f.properties.name, d: path(f) ?? "", home: true })),
     ].filter((s) => s.d),
     states,
     project: (lngLat) => {
       const xy = projection(lngLat);
-      return xy && xy[0] >= 0 && xy[0] <= WIDTH && xy[1] >= 0 && xy[1] <= height ? xy : null;
+      return inFrame(xy, height) ? xy : null;
     },
   };
   bases.set(view, map);
@@ -183,7 +193,7 @@ export function worldMapData(stats: PlaceStats, view: MapView = "world"): WorldM
     view,
     width: map.width,
     height: map.height,
-    visited: map.shapes.filter((s) => visited.has(s.key)).map((s) => ({ name: s.name, d: s.d })),
+    visited: map.shapes.filter((s) => s.home && visited.has(s.key)).map((s) => ({ name: s.name, d: s.d })),
     stars,
   };
 }
