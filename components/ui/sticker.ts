@@ -33,9 +33,9 @@ export const chipShape =
 /** The secondary button: a white small pill for every control that isn't a page's one main sticker button. */
 export const chipButton = `${chipShape} h-10 gap-1.5 bg-surface px-4 text-sm text-ink ${focusRing}`;
 
-/** Hover or focus label with exact values; add placement and show/hide. */
+/** Hover or focus label with exact values; add placement, show/hide, and either whitespace-nowrap or a max width. */
 export const tooltip =
-  "pointer-events-none rounded-md border-2 border-line bg-surface px-3 py-1.5 text-sm whitespace-nowrap text-ink shadow-sticker-sm";
+  "pointer-events-none rounded-md border-2 border-line bg-surface px-3 py-1.5 text-sm text-ink shadow-sticker-sm";
 
 /** Chart legend square; add a border color (border-line, or border-night on fixed-color tiles) and a fill. */
 export const swatch = "inline-block size-3 shrink-0 rounded-[3px] border-[1.5px]";

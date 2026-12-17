@@ -41,7 +41,7 @@ export function WorldMap({ map, label, legend = "Countries I have been to" }: { 
                 <path d={STAR} className="fill-tea stroke-night stroke-[2] [stroke-linejoin:round]" />
               </svg>
               <span
-                className={`${tooltip} absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 font-semibold opacity-0 transition-opacity duration-150 group-hover:opacity-100 motion-reduce:transition-none`}
+                className={`${tooltip} absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 font-semibold whitespace-nowrap opacity-0 transition-opacity duration-150 group-hover:opacity-100 motion-reduce:transition-none`}
               >
                 {s.city}, {s.country}
               </span>

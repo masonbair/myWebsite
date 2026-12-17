@@ -118,7 +118,7 @@ export function StepsYear({ year, days, activities }: { year: number; days: Step
       {active && info && tip && (
         <div
           role="status"
-          className={`${tooltip} fixed z-50 -translate-x-1/2 -translate-y-[calc(100%+8px)]`}
+          className={`${tooltip} fixed z-50 -translate-x-1/2 -translate-y-[calc(100%+8px)] whitespace-nowrap`}
           style={{ left: Math.min(Math.max(tip.x, 90), (typeof window === "undefined" ? 9999 : window.innerWidth) - 90), top: tip.y }}
         >
           <p className="font-semibold">{info.when}</p>

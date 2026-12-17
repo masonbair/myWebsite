@@ -11,7 +11,7 @@ const dayLabel = (iso: string) => {
 const plays = (n: number) => `${n} play${n === 1 ? "" : "s"}`;
 
 // A label that shows on hover or keyboard focus of its group, for exact values.
-const tip = `${tooltip} absolute bottom-full left-1/2 z-20 mb-2 hidden -translate-x-1/2 font-semibold group-hover:block group-focus-visible:block`;
+const tip = `${tooltip} absolute bottom-full left-1/2 z-20 mb-2 hidden -translate-x-1/2 w-max max-w-44 text-center font-semibold group-hover:block group-focus-visible:block`;
 const tipTarget = `group relative rounded-sm ${focusRing}`;
 
 /** Every cover from the recent plays, with the song on hover; the heading carries the totals. */
