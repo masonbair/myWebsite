@@ -1,6 +1,7 @@
 import { Tile } from "@/components/board/Tile";
 import { focusRing, tag } from "@/components/ui/sticker";
 import { AskForm } from "./AskForm";
+import { CloseUpMaps } from "./CloseUpMaps";
 import type { PlacesView } from "./view";
 import { WorldMap } from "./WorldMap";
 
@@ -50,17 +51,14 @@ export function PlacesPageView({ title, view }: { title: string; view: PlacesVie
           <WorldMap map={view.map} label="World map" />
         </section>
 
-        {view.europe && (
-          <section aria-labelledby="europe-title" className="mt-4 flex flex-col gap-6">
-            <h2 id="europe-title" className="text-center text-4xl leading-tight font-medium tracking-[-0.03em] text-ink md:text-5xl">
-              Europe up close
-            </h2>
-            <div className={panel}>
-              <div className="mx-auto max-w-3xl">
-                <WorldMap map={view.europe} label="Map of Europe" />
-              </div>
-            </div>
-          </section>
+        {view.closeUps.length > 0 && (
+          <CloseUpMaps
+            panelClass={panel}
+            maps={view.closeUps.map((c) => ({
+              title: c.title,
+              map: <WorldMap map={c.map} label={`Map of ${c.title}`} legend={c.map.view === "north-america" ? "Countries and US states I have been to" : undefined} />,
+            }))}
+          />
         )}
       </div>
 

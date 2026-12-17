@@ -13,5 +13,6 @@ export type PlacesView = {
   top: { city: string; country: string; time: string }[];
   groups: CountryGroup[];
   map: WorldMapData;
-  europe: WorldMapData | null;
+  /** Europe, North America: only the ones with a country I have been to. */
+  closeUps: { title: string; map: WorldMapData }[];
 };

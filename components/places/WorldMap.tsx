@@ -5,7 +5,7 @@ import type { WorldMapData } from "@/lib/world-map";
 const STAR = "M12 1.6l3.1 6.9 7.4.7-5.6 5 1.7 7.3L12 17.6l-6.6 3.9 1.7-7.3-5.6-5 7.4-.7z";
 
 /** Visited countries filled in over a land mask file, cities starred. The stars are HTML on top of the SVG so they stay the same size on a phone. */
-export function WorldMap({ map, label }: { map: WorldMapData; label: string }) {
+export function WorldMap({ map, label, legend = "Countries I have been to" }: { map: WorldMapData; label: string; legend?: string }) {
   const visited = map.visited.length;
   const pct = (n: number, of: number) => `${((n / of) * 100).toFixed(2)}%`;
   return (
@@ -21,7 +21,7 @@ export function WorldMap({ map, label }: { map: WorldMapData; label: string }) {
         <svg
           viewBox={`0 0 ${map.width} ${map.height}`}
           role="img"
-          aria-label={`${label}, with the ${visited} ${visited === 1 ? "country" : "countries"} I have been to filled in and ${map.stars.length} ${map.stars.length === 1 ? "city" : "cities"} starred.`}
+          aria-label={`${label}, with the ${visited} ${visited === 1 ? "place" : "places"} I have been to filled in and ${map.stars.length} ${map.stars.length === 1 ? "city" : "cities"} starred.`}
           className="relative block h-auto w-full"
         >
           {map.visited.map((c) => (
@@ -52,7 +52,7 @@ export function WorldMap({ map, label }: { map: WorldMapData; label: string }) {
       <figcaption className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-mute">
         <span className="inline-flex items-center gap-2">
           <span aria-hidden className="inline-block size-3.5 rounded-sm border-2 border-line bg-accent" />
-          Countries I have been to
+          {legend}
         </span>
         <span className="inline-flex items-center gap-2">
           <svg aria-hidden viewBox="0 0 24 24" className="size-4 overflow-visible">

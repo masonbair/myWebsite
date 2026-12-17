@@ -1,10 +1,11 @@
 import "server-only";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { geoAzimuthalEqualArea, geoNaturalEarth1, geoPath } from "d3-geo";
+import { geoAzimuthalEqualArea, geoContains, geoNaturalEarth1, geoPath } from "d3-geo";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 import { feature } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
+import usStates from "us-atlas/states-10m.json";
 import world from "world-atlas/countries-110m.json";
 import world50 from "world-atlas/countries-50m.json";
 import { extraCityPoints } from "@/content/places";
@@ -33,18 +34,29 @@ const ATLAS_NAMES: Record<string, string> = {
 const atlasKey = (country: string) => ATLAS_NAMES[norm(country)] ?? norm(country);
 
 type Shape = { key: string; name: string; d: string };
-type BaseMap = { width: number; height: number; shapes: Shape[]; project: (lngLat: [number, number]) => [number, number] | null };
+type BaseMap = { width: number; height: number; shapes: Shape[]; states: Land[]; project: (lngLat: [number, number]) => [number, number] | null };
 
-export type MapView = "world" | "europe";
+export type MapView = "world" | "europe" | "north-america";
 const bases = new Map<MapView, BaseMap>();
 
 type Land = Feature<Geometry, { name: string }>;
+type Atlas<K extends string> = Topology<Record<K, GeometryCollection<{ name: string }>>>;
 
-/** 1:110m for the world; the close-up uses 1:50m, so coasts are not blocky when zoomed in. */
+const US = "United States of America";
+// A state's key can't clash with a country's: Georgia is both.
+const stateKey = (name: string) => `us:${norm(name)}`;
+
+/** 1:110m for the world; the close-ups use 1:50m, so coasts are not blocky when zoomed in. */
 function landFeatures(view: MapView): Land[] {
-  const topo = (view === "world" ? world : world50) as unknown as Topology<{ countries: GeometryCollection<{ name: string }> }>;
+  const topo = (view === "world" ? world : world50) as unknown as Atlas<"countries">;
   const all = feature(topo, topo.objects.countries) as FeatureCollection<Geometry, { name: string }>;
-  return all.features.filter((f) => f.properties.name !== "Antarctica");
+  return all.features.filter((f) => f.properties.name !== "Antarctica" && !(view === "north-america" && f.properties.name === US));
+}
+
+/** The 50 states, DC and Puerto Rico, from the US Census via us-atlas. */
+function stateFeatures(): Land[] {
+  const topo = usStates as unknown as Atlas<"states">;
+  return (feature(topo, topo.objects.states) as FeatureCollection<Geometry, { name: string }>).features;
 }
 
 // Iceland to the Urals' near side, Crete to the North Cape: where most of Mason's trips are.
@@ -54,10 +66,24 @@ const EUROPE_FRAME: Feature = {
   geometry: { type: "MultiPoint", coordinates: [[-11, 35], [33, 34.5], [44, 58], [29, 71.5], [-12, 62]] },
 };
 
+// Alaska to Newfoundland, the high Arctic left out, down to Panama and Puerto Rico.
+const NORTH_AMERICA_FRAME: Feature = {
+  type: "Feature",
+  properties: {},
+  geometry: { type: "MultiPoint", coordinates: [[-168, 56], [-150, 70], [-52, 50], [-62, 16], [-80, 7.5]] },
+};
+
+/** Lambert equal-area around a centre, cut to the frame: the EU's projection for Europe, the same idea for North America. */
+const CLOSE_UPS = {
+  europe: { centre: [-10, -52], frame: EUROPE_FRAME },
+  "north-america": { centre: [100, -45], frame: NORTH_AMERICA_FRAME },
+} as const;
+
 /** A projected map, built once per server instance. The world leaves out Antarctica so the land fills the frame. */
 function baseMap(view: MapView): BaseMap {
   const cached = bases.get(view);
   if (cached) return cached;
+  const states = view === "north-america" ? stateFeatures() : [];
   const land = landFeatures(view);
   let projection;
   let height: number;
@@ -67,9 +93,9 @@ function baseMap(view: MapView): BaseMap {
     projection.translate([projection.translate()[0], projection.translate()[1] - top]);
     height = Math.ceil(bottom - top);
   } else {
-    // Lambert equal-area centred on 10° E 52° N, the projection the EU uses for maps of Europe.
-    projection = geoAzimuthalEqualArea().rotate([-10, -52]).clipAngle(90).fitWidth(WIDTH, EUROPE_FRAME);
-    const [[, top], [, bottom]] = geoPath(projection).bounds(EUROPE_FRAME);
+    const { centre, frame } = CLOSE_UPS[view];
+    projection = geoAzimuthalEqualArea().rotate([centre[0], centre[1]]).clipAngle(90).fitWidth(WIDTH, frame);
+    const [[, top], [, bottom]] = geoPath(projection).bounds(frame);
     projection.translate([projection.translate()[0], projection.translate()[1] - top]);
     height = Math.ceil(bottom - top);
     projection.clipExtent([[0, 0], [WIDTH, height]]);
@@ -79,7 +105,11 @@ function baseMap(view: MapView): BaseMap {
   const map: BaseMap = {
     width: WIDTH,
     height,
-    shapes: land.map((f) => ({ key: norm(f.properties.name), name: f.properties.name, d: path(f) ?? "" })).filter((s) => s.d),
+    shapes: [
+      ...land.map((f) => ({ key: norm(f.properties.name), name: f.properties.name, d: path(f) ?? "" })),
+      ...states.map((f) => ({ key: stateKey(f.properties.name), name: f.properties.name, d: path(f) ?? "" })),
+    ].filter((s) => s.d),
+    states,
     project: (lngLat) => {
       const xy = projection(lngLat);
       return xy && xy[0] >= 0 && xy[0] <= WIDTH && xy[1] >= 0 && xy[1] <= height ? xy : null;
@@ -130,7 +160,7 @@ export type WorldMapData = {
   stars: MapStar[];
 };
 
-/** Every country shape in the view, the visited ones marked, and a star for each city with a known spot inside it. */
+/** Every country shape in the view, the visited ones marked, and a star for each city with a known spot inside it. On North America a state counts as visited when one of the cities is in it. */
 export function worldMapData(stats: PlaceStats, view: MapView = "world"): WorldMapData {
   const map = baseMap(view);
   const visited = new Set(stats.countries.map((c) => atlasKey(c.country)));
@@ -144,7 +174,10 @@ export function worldMapData(stats: PlaceStats, view: MapView = "world"): WorldM
       break;
     }
     const xy = at && map.project(at);
-    if (xy) stars.push({ city: c.city, country: c.country, x: xy[0], y: xy[1] });
+    if (!at || !xy) continue;
+    stars.push({ city: c.city, country: c.country, x: xy[0], y: xy[1] });
+    const state = atlasKey(c.country) === norm(US) && map.states.find((f) => geoContains(f, at));
+    if (state) visited.add(stateKey(state.properties.name));
   }
   return {
     view,

@@ -69,7 +69,32 @@ describe("worldMapData europe", () => {
   });
 });
 
+describe("worldMapData north america", () => {
+  it("fills the states with a city in them instead of the whole US, and other countries whole", () => {
+    const map = worldMapData(
+      stats(["United States", "Mexico", "Germany"], [["New York", "United States"], ["Grand Canyon", "United States"], ["Mexico City", "Mexico"], ["Munich", "Germany"]]),
+      "north-america",
+    );
+    expect(map.visited.map((c) => c.name).sort()).toEqual(["Arizona", "Mexico", "New York"]);
+    expect(map.stars.map((s) => s.city).sort()).toEqual(["Grand Canyon", "Mexico City", "New York"]);
+  });
+
+  it("keeps the state of Georgia apart from the country", () => {
+    const map = worldMapData(stats(["Georgia"], [["Tbilisi", "Georgia"]]), "north-america");
+    expect(map.visited).toEqual([]);
+  });
+
+  it("reaches from Alaska to Puerto Rico", () => {
+    const map = worldMapData(stats([], [["Anchorage", "United States"], ["Puerto Rico", "United States"], ["Panama City", "Panama"]]), "north-america");
+    expect(map.stars.map((s) => s.city).sort()).toEqual(["Anchorage", "Panama City", "Puerto Rico"]);
+  });
+});
+
 describe("landSvg", () => {
+  it("draws the US as its states on North America", () => {
+    expect(landSvg("north-america").match(/<path /g)?.length).toBeGreaterThan(80);
+  });
+
   it("draws every country as one mask file, with no names in it", () => {
     const svg = landSvg("world");
     expect(svg.startsWith("<svg")).toBe(true);

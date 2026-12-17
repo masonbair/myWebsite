@@ -6,6 +6,7 @@ export const dynamicParams = false;
 const FILES: Record<string, MapView> = {
   "world.svg": "world",
   "europe.svg": "europe",
+  "north-america.svg": "north-america",
 };
 
 export function generateStaticParams() {

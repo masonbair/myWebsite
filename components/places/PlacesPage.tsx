@@ -14,7 +14,10 @@ export const DESCRIPTION = "Every country I have been to, the cities I have spen
 export async function PlacesPage({ asked }: { asked: string }) {
   const stats = await loadPlaceStats();
   const answer = asked ? hasVisited(stats, asked) : null;
-  const europe = worldMapData(stats, "europe");
+  const closeUps = [
+    { title: "Europe", map: worldMapData(stats, "europe") },
+    { title: "North America", map: worldMapData(stats, "north-america") },
+  ].filter((c) => c.map.visited.length > 0);
   const view: PlacesView = {
     asked,
     answer: answer ? answerText(answer) : "",
@@ -38,7 +41,7 @@ export async function PlacesPage({ asked }: { asked: string }) {
     })),
     groups: citiesByCountry(stats),
     map: worldMapData(stats),
-    europe: europe.visited.length > 0 ? europe : null,
+    closeUps,
   };
 
   return (
