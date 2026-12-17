@@ -50,6 +50,9 @@ export function llmsText(places?: PlacesSummary): string {
     `- [Projects](${siteUrl}/projects): Every project and hackathon win, with what each one does.`,
     `- [Coffee chat](${siteUrl}/coffee): Booking page for a 30 minute call.`,
     `- [Places](${siteUrl}/places): Every country and city Mason has been to.`,
+    `- [Moving](${siteUrl}/moving): Mason's steps, runs and walks this year, from his Garmin watch.`,
+    `- [Music](${siteUrl}/music): What Mason is listening to: his last song, most played artists and genres, from Apple Music.`,
+    `- [Trends](${siteUrl}/trends): Which topics and companies the newsletters Mason reads cover most, week by week.`,
     `- [Resume (PDF)](${siteUrl}${resumeHref}): Full resume.`,
     "",
   ].join("\n");

@@ -29,4 +29,14 @@ describe("/trends search visibility", () => {
     const entry = (await sitemap()).find((e) => e.url === "https://masonbair.com/trends");
     expect(entry?.lastModified).toEqual(new Date("2026-12-19"));
   });
+
+  it("lists every subject page in the sitemap, dated by its newest row", async () => {
+    const chips = { ...row("2026-12-19"), key: "chips", label: "Chips" };
+    data.trends = { today: "2026-12-20", rows: [row("2026-12-17"), chips, row("2026-12-18")] };
+    const { default: sitemap } = await import("@/app/sitemap");
+    const entries = await sitemap();
+    const dated = (path: string) => entries.find((e) => e.url === `https://masonbair.com/trends/${path}`)?.lastModified;
+    expect(dated("topic/ai")).toEqual(new Date("2026-12-18"));
+    expect(dated("topic/chips")).toEqual(new Date("2026-12-19"));
+  });
 });

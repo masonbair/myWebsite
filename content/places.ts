@@ -103,6 +103,9 @@ export const pastPlaces: PastPlace[] = [
   },
 ];
 
+/** The day the list above last changed; bump it when adding a place so the sitemap tells search engines. */
+export const pastPlacesUpdated = "2026-12-17";
+
 /** Countries on the list above; the site never shows fewer than this. */
 export const pastCountryCount = new Set(pastPlaces.map((p) => p.country)).size;
 

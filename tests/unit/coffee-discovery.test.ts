@@ -72,6 +72,7 @@ describe("llms.txt", () => {
     expect(text).toContain(`a ${roleLower} at`);
     for (const { label } of coffee.topics) expect(text).toContain(`- ${label}:`);
     expect(text).toContain("[Where Are My Friends](https://wamf.masonbair.com)");
+    for (const page of ["moving", "music", "trends"]) expect(text).toContain(`(https://masonbair.com/${page})`);
     expect(text).not.toMatch(/[—–]/);
   });
 });

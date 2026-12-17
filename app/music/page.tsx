@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import { Tile } from "@/components/board/Tile";
 import { CoverWall, GenreRing, PlaysPerDay, TopArtists } from "@/components/music/MusicParts";
 import { SongHero } from "@/components/music/SongHero";
-import { getMusicPage } from "@/lib/music-server";
+import { getMusicPage as load } from "@/lib/music-server";
 import { pageShell, pageTitle } from "@/components/ui/page";
 
 // The last song changes often; a minute keeps it close without asking Apple on every visit.
@@ -11,12 +12,19 @@ export const revalidate = 60;
 const TITLE = "Music";
 const DESCRIPTION = "What Mason Bair is listening to: his last song, most played artists and genres, from Apple Music.";
 
-export const metadata: Metadata = {
+const getMusicPage = cache(load);
+
+const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: "/music" },
   openGraph: { type: "website", siteName: "Mason Bair", title: `${TITLE} | Mason Bair`, description: DESCRIPTION, url: "/music" },
 };
+
+// The fallback page says "check back later", so search engines shouldn't keep it as the page.
+export async function generateMetadata(): Promise<Metadata> {
+  return (await getMusicPage()) ? metadata : { ...metadata, robots: { index: false, follow: true } };
+}
 
 export default async function MusicPage() {
   const music = await getMusicPage();

@@ -12,6 +12,7 @@ const links: NavLink[] = [
   { label: "Resume", href: "/#resume" },
   { label: "Places", href: "/places" },
   { label: "Moving", href: "/moving" },
+  { label: "Music", href: "/music" },
   { label: "Coffee", href: "/coffee", highlight: true },
   { label: "GitHub", href: "https://github.com/masonbair", external: true },
   { label: "LinkedIn", href: "https://www.linkedin.com/in/masonbair/", external: true },

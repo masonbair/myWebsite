@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import { Tile } from "@/components/board/Tile";
 import { RouteShape } from "@/components/moving/RouteShape";
 import { StepsYear } from "@/components/moving/StepsYear";
-import { getMoving } from "@/lib/garmin/server";
+import { getMoving as load } from "@/lib/garmin/server";
 import { pageShell, pageTitle } from "@/components/ui/page";
 
 export const revalidate = 3600;
@@ -11,12 +12,19 @@ const TITLE = "Moving";
 const DESCRIPTION = "Mason Bair's steps, runs and walks this year, from his Garmin watch.";
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-export const metadata: Metadata = {
+const getMoving = cache(load);
+
+const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: "/moving" },
   openGraph: { type: "website", siteName: "Mason Bair", title: `${TITLE} | Mason Bair`, description: DESCRIPTION, url: "/moving" },
 };
+
+// The fallback page says "check back later", so search engines shouldn't keep it as the page.
+export async function generateMetadata(): Promise<Metadata> {
+  return (await getMoving()) ? metadata : { ...metadata, robots: { index: false, follow: true } };
+}
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 const dayLabel = (iso: string) => {
