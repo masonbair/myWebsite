@@ -1,11 +1,10 @@
 import { ArrowRight, ArrowUpRight, Coffee, DownloadSimple } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import { coffeeChat, contact, education, resumeHref, skills } from "@/content/site";
-import { buttonBubble, stickerButton } from "@/components/ui/sticker";
+import { buttonBubble, chipShape, focusRing, stickerButton } from "@/components/ui/sticker";
 import { Tile } from "../board/Tile";
 import { sectionShell } from "./Section";
 
-const focusRing = "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-accent-ink";
 const linkClass = `inline-flex items-center gap-1 rounded-sm font-medium text-ink underline decoration-ink/25 underline-offset-4 hover:decoration-ink ${focusRing}`;
 
 export function Resume() {
@@ -59,7 +58,7 @@ export function Resume() {
           <Link
             href={coffeeChat.href}
             data-burst
-            className={`group inline-flex items-center gap-3 self-start rounded-full border-[2.5px] border-line bg-tea py-1.5 pr-1.5 pl-4 text-base font-bold whitespace-nowrap text-night shadow-sticker-sm transition-transform duration-200 ease-spring active:translate-x-0.5 active:translate-y-0.5 lg:order-last ${focusRing}`}
+            className={`group ${chipShape} gap-3 self-start bg-tea py-1.5 pr-1.5 pl-4 text-base whitespace-nowrap text-night lg:order-last ${focusRing}`}
           >
             <Coffee weight="light" size={20} aria-hidden />
             {coffeeChat.label}

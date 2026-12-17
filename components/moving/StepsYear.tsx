@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { DayActivity, StepDay } from "@/lib/garmin/moving";
+import { focusRingLoose, swatch, tooltip } from "@/components/ui/sticker";
 
 const CELL = 13;
 const GAP = 3;
@@ -69,7 +70,7 @@ export function StepsYear({ year, days, activities }: { year: number; days: Step
     <div ref={scroller} onScroll={() => setTip(null)} className="-mx-1 overflow-x-auto px-1 pb-1">
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="block h-auto w-full min-w-[640px] touch-manipulation rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-solid focus-visible:outline-accent-ink"
+        className={`block h-auto w-full min-w-[640px] touch-manipulation rounded-sm ${focusRingLoose}`}
         role="img"
         aria-label={`Steps for each day of ${year}. Use the arrow keys to read a day.`}
         tabIndex={0}
@@ -110,14 +111,14 @@ export function StepsYear({ year, days, activities }: { year: number; days: Step
       <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[13px] text-mute">
         Fewer
         {[0.12, 0.5, 1].map((o) => (
-          <span key={o} className="inline-block size-3 rounded-[3px] border border-line/25" style={{ background: `color-mix(in srgb, var(--color-accent) ${o * 100}%, transparent)` }} />
+          <span key={o} className={`${swatch} border-line/25`} style={{ background: `color-mix(in srgb, var(--color-accent) ${o * 100}%, transparent)` }} />
         ))}
         more steps · a dot is a run or walk
       </div>
       {active && info && tip && (
         <div
           role="status"
-          className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-[calc(100%+8px)] rounded-md border-2 border-line bg-surface px-3 py-2 text-sm whitespace-nowrap text-ink shadow-sticker-sm"
+          className={`${tooltip} fixed z-50 -translate-x-1/2 -translate-y-[calc(100%+8px)]`}
           style={{ left: Math.min(Math.max(tip.x, 90), (typeof window === "undefined" ? 9999 : window.innerWidth) - 90), top: tip.y }}
         >
           <p className="font-semibold">{info.when}</p>

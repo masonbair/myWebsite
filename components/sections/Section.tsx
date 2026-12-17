@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { tag } from "@/components/ui/sticker";
 
 export const sectionShell = "mx-auto w-full max-w-[1400px] scroll-mt-2 px-4 pt-28 md:px-8 md:pt-36";
 
@@ -19,7 +20,7 @@ export function Chips({ items, className = "border-line bg-surface text-ink" }: 
   return (
     <ul className="flex flex-wrap gap-1.5">
       {items.map((item) => (
-        <li key={item} className={`rounded-sm border-2 px-2 py-0.5 text-xs font-semibold ${className}`}>
+        <li key={item} className={`${tag} text-xs ${className}`}>
           {item}
         </li>
       ))}

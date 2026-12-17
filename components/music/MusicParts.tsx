@@ -1,5 +1,6 @@
 import { Tile } from "@/components/board/Tile";
 import type { MusicStats } from "@/lib/music-stats";
+import { focusRing, swatch, tooltip } from "@/components/ui/sticker";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -10,9 +11,8 @@ const dayLabel = (iso: string) => {
 const plays = (n: number) => `${n} play${n === 1 ? "" : "s"}`;
 
 // A label that shows on hover or keyboard focus of its group, for exact values.
-const tip =
-  "pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 hidden -translate-x-1/2 rounded-md border-2 border-line bg-surface px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap text-ink shadow-sticker-sm group-hover:block group-focus-visible:block";
-const tipTarget = "group relative rounded-sm outline-none focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-accent-ink";
+const tip = `${tooltip} absolute bottom-full left-1/2 z-20 mb-2 hidden -translate-x-1/2 font-semibold group-hover:block group-focus-visible:block`;
+const tipTarget = `group relative rounded-sm ${focusRing}`;
 
 /** Every cover from the recent plays, with the song on hover; the heading carries the totals. */
 export function CoverWall({ stats }: { stats: MusicStats }) {
@@ -103,7 +103,7 @@ export function GenreRing({ stats }: { stats: MusicStats }) {
           <ul className="grid gap-1.5 text-sm">
             {arcs.map((a) => (
               <li key={a.g.name} className="flex items-center gap-2">
-                <i className="size-3 shrink-0 rounded-[3px] border-[1.5px] border-night" style={{ background: a.fill }} />
+                <i className={`${swatch} border-night`} style={{ background: a.fill }} />
                 {a.g.name}
                 <span className="ml-auto font-mono text-[13px] font-semibold">{a.pct}%</span>
               </li>

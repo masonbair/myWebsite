@@ -1,6 +1,10 @@
 export const focusRing =
   "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-accent-ink";
 
+/** Focus ring set further out, for round targets and charts whose edge sits on the outline. */
+export const focusRingLoose =
+  "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-4 focus-visible:outline-accent-ink";
+
 /** Focus ring for controls on fixed-color stickers (tea, accent, rose): night ink stays above 3:1 on those fills in both themes. */
 export const focusRingOnColor =
   "outline-none focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-night";
@@ -21,3 +25,17 @@ export const buttonBubble = "flex size-9 items-center justify-center rounded-ful
 /** Small outlined label with near-square corners; add border, fill and text size (usually text-[11px]). */
 export const tag =
   "inline-block rounded-sm border-2 px-2.5 py-0.5 leading-snug font-bold tracking-[0.04em] whitespace-nowrap";
+
+/** Small pill that lifts on hover and presses flat on click; add fill, text color, size and a focus ring, or use `chipButton`. */
+export const chipShape =
+  "inline-flex items-center rounded-full border-[2.5px] border-line font-bold shadow-sticker-sm transition-[translate,box-shadow] duration-200 ease-spring hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none motion-reduce:transition-none";
+
+/** The secondary button: a white small pill for every control that isn't a page's one main sticker button. */
+export const chipButton = `${chipShape} h-10 gap-1.5 bg-surface px-4 text-sm text-ink ${focusRing}`;
+
+/** Hover or focus label with exact values; add placement and show/hide. */
+export const tooltip =
+  "pointer-events-none rounded-md border-2 border-line bg-surface px-3 py-1.5 text-sm whitespace-nowrap text-ink shadow-sticker-sm";
+
+/** Chart legend square; add a border color (border-line, or border-night on fixed-color tiles) and a fill. */
+export const swatch = "inline-block size-3 shrink-0 rounded-[3px] border-[1.5px]";

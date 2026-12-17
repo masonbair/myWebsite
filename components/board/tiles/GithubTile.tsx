@@ -1,10 +1,9 @@
 import { ArrowUpRight, GithubLogo } from "@phosphor-icons/react/dist/ssr";
 import type { GithubActivity } from "@/lib/github";
-import { tag } from "@/components/ui/sticker";
+import { focusRing, tag } from "@/components/ui/sticker";
 import { Tile } from "../Tile";
 
 const PROFILE = "https://github.com/masonbair";
-const focusRing = "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-accent-ink";
 const plural = (n: number, word: string) => `${word}${n === 1 ? "" : "s"}`;
 const countFormat = new Intl.NumberFormat("en-US");
 

@@ -8,6 +8,7 @@ import { buttonBubble, focusRing, focusRingOnColor, stickerButtonShape } from "@
 import { JsonLd } from "@/components/JsonLd";
 import { achievements, coffeeChat, contact } from "@/content/site";
 import { projectSlug, projectsJsonLd } from "@/lib/jsonld";
+import { pageShell, pageTitle } from "@/components/ui/page";
 
 const title = "Mason Bair's projects and hackathon wins";
 const description =
@@ -25,11 +26,11 @@ const onColor = (fill: string) => fill !== "bg-surface";
 
 export default function ProjectsPage() {
   return (
-    <main className="mx-auto w-full max-w-[1400px] overflow-x-clip px-4 pt-24 pb-24 md:px-8">
+    <main className={`${pageShell}`}>
       <JsonLd data={projectsJsonLd()} />
 
       <Tile core="bg-tea p-7 text-night md:p-12">
-        <h1 className="max-w-[18ch] text-5xl leading-[0.95] font-bold tracking-[-0.04em] md:text-7xl">{title}</h1>
+        <h1 className={`max-w-[18ch] ${pageTitle}`}>{title}</h1>
         <p className="mt-6 max-w-[60ch] text-lg leading-relaxed md:text-xl">
           Things I have built at hackathons, in school and on my own time. Some won prizes, some are still in progress. Want to hear
           the story behind one?

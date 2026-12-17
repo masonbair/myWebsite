@@ -1,9 +1,10 @@
 import { Tile } from "@/components/board/Tile";
-import { focusRing, tag } from "@/components/ui/sticker";
+import { chipShape, focusRing, tag } from "@/components/ui/sticker";
 import { AskForm } from "./AskForm";
 import { CloseUpMaps } from "./CloseUpMaps";
 import type { PlacesView } from "./view";
 import { WorldMap } from "./WorldMap";
+import { pageShell, pageTitle } from "@/components/ui/page";
 
 const TOP_TILTS = ["left", "none", "right", "none", "left"] as const;
 const STICKER_TILTS = ["-rotate-2", "rotate-1", "-rotate-1", "rotate-2", "rotate-0", "-rotate-3", "rotate-3"];
@@ -11,15 +12,15 @@ const STICKER_FILLS = ["bg-accent text-night", "bg-tea text-night", "bg-rose tex
 
 const sectionTitle = "text-3xl leading-none font-bold tracking-[-0.04em]";
 
-const panel = `rounded-[18px] border-2 border-line/80 bg-surface p-4 md:p-8 shadow-[0_0_28px_color-mix(in_oklab,var(--color-accent)_35%,transparent),5px_5px_0_var(--color-line)]`;
+const panel = "rounded-tile border-[2.5px] border-line bg-surface p-4 shadow-tile md:p-8";
 
-/** Centered title, counts and question box, glowing map panels, then the top five, country stickers and every city. */
+/** Centered title, counts and question box, map tiles, then the top five, country stickers and every city. */
 export function PlacesPageView({ title, view }: { title: string; view: PlacesView }) {
   return (
-    <main className="mx-auto flex w-full max-w-[1366px] flex-col gap-24 px-4 pt-28 pb-24 md:gap-28 md:px-8">
+    <main className={`${pageShell} flex flex-col gap-24 md:gap-28`}>
       <div className="flex flex-col gap-8">
         <header className="flex flex-col items-center text-center">
-          <h1 className="text-5xl leading-[1.08] font-medium tracking-[-0.03em] text-ink md:text-7xl">{title}</h1>
+          <h1 className={`${pageTitle} text-ink`}>{title}</h1>
           <dl className="mt-9 flex gap-11">
             {[
               { label: "Countries", value: view.countryCount },
@@ -36,10 +37,10 @@ export function PlacesPageView({ title, view }: { title: string; view: PlacesVie
               known={view.known}
               asked={view.asked}
               answer={view.answer}
-              boxClass="-rotate-[0.4deg] rounded-[18px] border-2 border-line/85 bg-surface p-3.5 shadow-[0_0_28px_color-mix(in_oklab,var(--color-accent)_35%,transparent),5px_5px_0_var(--color-line)]"
-              className="flex min-h-[50px] items-center gap-2 rounded-[10px] bg-canvas py-1 pr-1 pl-3.5"
+              boxClass="rounded-tile border-[2.5px] border-line bg-surface p-3.5 shadow-tile"
+              className="flex min-h-[50px] items-center gap-2 rounded-md bg-canvas py-1 pr-1 pl-3.5"
               inputClass={`min-w-0 flex-1 rounded-sm bg-transparent text-lg text-ink placeholder:text-mute ${focusRing}`}
-              buttonClass={`min-h-11 rounded-[10px] border border-line/20 bg-canvas px-5 text-lg text-line transition-colors hover:bg-line hover:text-surface motion-reduce:transition-none ${focusRing}`}
+              buttonClass={`${chipShape} h-11 shrink-0 bg-surface px-5 text-base text-ink ${focusRing}`}
               button="Ask"
               hint={<p className="mt-3 text-xs text-mute">Try a city or a country, like Lisbon or Japan.</p>}
               answerClass="mt-4 min-h-[1lh] text-lg leading-snug font-medium text-ink"

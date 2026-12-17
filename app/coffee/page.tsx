@@ -23,6 +23,7 @@ import { contact } from "@/content/site";
 import { readSunOffset } from "@/lib/board";
 import { coffeeJsonLd } from "@/lib/jsonld";
 import { loadPlacedPhotos } from "@/lib/photos/placed";
+import { pageShell, pageTitle } from "@/components/ui/page";
 
 export const metadata: Metadata = {
   title: { absolute: coffee.title },
@@ -54,13 +55,13 @@ export default async function CoffeePage() {
   const [sunOffsetMinutes, { coffee: photo }] = await Promise.all([readSunOffset(), loadPlacedPhotos()]);
   return (
     // Clipped sideways so a tile mid-swing (rotated) never widens the page on a phone.
-    <main className="mx-auto w-full max-w-[1400px] overflow-x-clip px-4 pt-24 pb-24 md:px-8">
+    <main className={`${pageShell}`}>
       <JsonLd data={coffeeJsonLd()} />
 
       <div data-coffee-grid className="grid gap-4 lg:grid-cols-12">
         <div data-tile="coffee-hero" className={photo ? "lg:col-span-7" : "lg:col-span-12"}>
           <Tile core="flex flex-col bg-tea p-7 text-night md:p-12">
-            <h1 className="max-w-[14ch] text-5xl leading-[0.95] font-bold tracking-[-0.04em] md:text-7xl">
+            <h1 className={`max-w-[14ch] ${pageTitle}`}>
               {coffee.heading}
             </h1>
             <div className="mt-6 max-w-[52ch] space-y-1 text-lg leading-relaxed md:text-xl">

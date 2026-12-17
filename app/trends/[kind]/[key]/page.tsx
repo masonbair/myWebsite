@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { ArrowLeft, ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
 import { Tile } from "@/components/board/Tile";
-import { focusRing, tag } from "@/components/ui/sticker";
+import { chipShape, focusRing, tag } from "@/components/ui/sticker";
 import { JsonLd } from "@/components/JsonLd";
 import { MoveBadge, TonePill, TrendsFooter } from "@/components/trends/TrendList";
 import { CountChart, ToneChart } from "@/components/trends/WeeklyChart";
@@ -12,6 +12,7 @@ import { siteUrl } from "@/content/site";
 import { PERSON_ID } from "@/lib/jsonld";
 import { movers, shortDate, topSubjects, weeklySeries } from "@/lib/news/movers";
 import { readSubject } from "@/lib/news/public";
+import { pageShell, pageTitle } from "@/components/ui/page";
 
 export const revalidate = 3600;
 
@@ -51,7 +52,7 @@ export default async function SubjectPage({ params }: Props) {
   ];
 
   return (
-    <main className="mx-auto w-full max-w-[1400px] px-4 pt-24 pb-24 md:px-8">
+    <main className={`${pageShell}`}>
       <JsonLd
         data={{
           "@context": "https://schema.org",
@@ -74,7 +75,7 @@ export default async function SubjectPage({ params }: Props) {
         <div className="lg:col-span-4">
           <Tile tilt="left" core="flex h-full flex-col bg-surface p-7 md:p-10">
             <span className={`${tag} self-start border-line bg-tea text-[11px] text-night`}>{subject.kind === "topic" ? "Topic" : "Company"}</span>
-            <h1 className="mt-3 text-4xl leading-[0.95] font-bold tracking-[-0.04em] break-words text-ink md:text-5xl">
+            <h1 className={`mt-3 ${pageTitle} break-words text-ink`}>
               {subject.label}
             </h1>
             {subject.ticker && <p className="mt-3 font-mono text-sm text-mute">{subject.ticker}</p>}
@@ -131,7 +132,7 @@ export default async function SubjectPage({ params }: Props) {
                         href={c.publicUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="group inline-flex items-center gap-1.5 rounded-sm border-2 border-line bg-surface py-1 pr-3 pl-3.5 text-sm font-semibold text-ink shadow-sticker-sm outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-night"
+                        className={`group ${chipShape} gap-1.5 bg-surface py-1 pr-3 pl-3.5 text-sm text-ink ${focusRing}`}
                       >
                         {`${c.sourceName}, ${shortDate(c.day)}`}
                         <ArrowUpRight

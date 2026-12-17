@@ -2,7 +2,7 @@
 
 import type { Track } from "@/lib/apple-music";
 import { useIdleImport } from "@/lib/use-idle-import";
-import { focusRing } from "./ui/sticker";
+import { chipShape, focusRing } from "./ui/sticker";
 
 const loadLastSong = () =>
   fetch("/api/music/now")
@@ -21,7 +21,7 @@ export function NowPlaying() {
       href="/music"
       aria-label={`Last song I played: ${track.name} by ${track.artist}. See my music.`}
       title={`${track.name} · ${track.artist}`}
-      className={`pointer-events-auto inline-flex h-10 max-w-56 shrink-0 items-center gap-2 rounded-full border-[2.5px] border-line bg-surface p-1 text-sm font-semibold text-ink shadow-sticker-sm xl:pr-3.5 ${focusRing}`}
+      className={`pointer-events-auto ${chipShape} h-10 max-w-56 shrink-0 gap-2 bg-surface p-1 text-sm text-ink xl:pr-3.5 ${focusRing}`}
     >
       {cover ? (
         // eslint-disable-next-line @next/next/no-img-element -- Apple already serves it at 64 px; next/image would only re-encode it.

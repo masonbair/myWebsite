@@ -3,7 +3,7 @@ import { cache } from "react";
 import Link from "next/link";
 import { Newspaper, TrendUp } from "@phosphor-icons/react/dist/ssr";
 import { Tile } from "@/components/board/Tile";
-import { tag } from "@/components/ui/sticker";
+import { focusRing, tag } from "@/components/ui/sticker";
 import { JsonLd } from "@/components/JsonLd";
 import {
   subjectHref,
@@ -14,6 +14,7 @@ import { siteUrl } from "@/content/site";
 import { PERSON_ID } from "@/lib/jsonld";
 import { moveText, trendsOverview } from "@/lib/news/movers";
 import { hasTrendData, readPublicTrends } from "@/lib/news/public";
+import { pageShell, pageTitle } from "@/components/ui/page";
 
 export const revalidate = 3600;
 
@@ -56,7 +57,7 @@ export default async function TrendsPage() {
   ];
 
   return (
-    <main className="mx-auto w-full max-w-[1400px] px-4 pt-24 pb-24 md:px-8">
+    <main className={`${pageShell}`}>
       <JsonLd
         data={{
           "@context": "https://schema.org",
@@ -71,7 +72,7 @@ export default async function TrendsPage() {
       <div className="grid gap-4 md:gap-5 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <Tile core="flex h-full flex-col bg-surface p-7 md:p-12">
-            <h1 className="max-w-[16ch] text-5xl leading-[0.95] font-bold tracking-[-0.04em] text-ink md:text-6xl">
+            <h1 className={`max-w-[16ch] ${pageTitle} text-ink`}>
               What six newsletters talked about
             </h1>
             <p className="mt-6 max-w-[52ch] text-lg leading-relaxed text-mute">
@@ -110,7 +111,7 @@ export default async function TrendsPage() {
                     <li key={`${m.kind}:${m.key}`}>
                       <Link
                         href={subjectHref(m)}
-                        className="flex flex-col rounded-lg py-2 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-night sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"
+                        className={`flex flex-col rounded-lg py-2 ${focusRing} sm:flex-row sm:items-baseline sm:justify-between sm:gap-4`}
                       >
                         <span className="min-w-0 truncate text-lg font-semibold underline-offset-4 hover:underline">
                           {m.label}

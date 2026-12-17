@@ -2,9 +2,9 @@
 
 import { ArrowLeft, ArrowRight } from "@phosphor-icons/react";
 import { type ReactNode, useState } from "react";
-import { focusRing } from "@/components/ui/sticker";
+import { chipShape, focusRing } from "@/components/ui/sticker";
 
-const arrow = `flex size-12 shrink-0 items-center justify-center rounded-full border-[2.5px] border-line bg-surface text-ink shadow-sticker-sm transition-[translate,box-shadow] duration-200 ease-spring hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none motion-reduce:transition-none ${focusRing}`;
+const arrow = `${chipShape} size-12 shrink-0 justify-center bg-surface text-ink ${focusRing}`;
 
 /** One close-up map at a time, with arrows to step through them. */
 export function CloseUpMaps({ maps, panelClass }: { maps: { title: string; map: ReactNode }[]; panelClass: string }) {
@@ -20,7 +20,7 @@ export function CloseUpMaps({ maps, panelClass }: { maps: { title: string; map: 
             <ArrowLeft weight="bold" size={20} aria-hidden />
           </button>
         )}
-        <h2 id="close-up-title" aria-live="polite" className="min-w-0 text-center text-3xl leading-tight font-medium tracking-[-0.03em] text-ink md:text-5xl">
+        <h2 id="close-up-title" aria-live="polite" className="min-w-0 text-center text-3xl leading-tight font-bold tracking-[-0.04em] text-ink md:text-5xl">
           {maps[at].title} up close
         </h2>
         {many && (

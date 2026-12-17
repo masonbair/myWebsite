@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef } from "react";
 import { Leaderboard } from "./Leaderboard";
 import { game, useGame } from "./store";
+import { chipShape, focusRing } from "@/components/ui/sticker";
 
 /** Nav pill with the live game score; opens the leaderboard. */
 export function ScorePill() {
@@ -47,7 +48,7 @@ export function ScorePill() {
         aria-expanded={leaderboardOpen}
         aria-controls="leaderboard"
         onClick={() => game.setLeaderboardOpen(!leaderboardOpen)}
-        className="relative flex h-10 items-center gap-1.5 rounded-full border-[2.5px] border-line bg-surface pr-3.5 pl-3 text-sm font-bold text-ink shadow-sticker-sm outline-none before:absolute before:inset-0 before:rounded-full before:bg-ink/5 before:opacity-0 before:transition-opacity before:duration-300 hover:before:opacity-100 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-accent-ink active:scale-[0.96]"
+        className={`relative ${chipShape} h-10 gap-1.5 bg-surface pr-3.5 pl-3 text-sm text-ink ${focusRing}`}
       >
         <Cat weight="light" size={18} aria-hidden className="relative" />
         <motion.span

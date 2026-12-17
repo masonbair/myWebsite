@@ -3,6 +3,7 @@ import { Tile } from "@/components/board/Tile";
 import { CoverWall, GenreRing, PlaysPerDay, TopArtists } from "@/components/music/MusicParts";
 import { SongHero } from "@/components/music/SongHero";
 import { getMusicPage } from "@/lib/music-server";
+import { pageShell, pageTitle } from "@/components/ui/page";
 
 // The last song changes often; a minute keeps it close without asking Apple on every visit.
 export const revalidate = 60;
@@ -20,10 +21,10 @@ export const metadata: Metadata = {
 export default async function MusicPage() {
   const music = await getMusicPage();
   return (
-    <main className="mx-auto w-full max-w-[1400px] px-4 pt-24 pb-24 md:px-8">
+    <main className={`${pageShell}`}>
       {!music ? (
         <Tile core="bg-surface p-6 md:p-9">
-          <h1 className="text-4xl leading-[0.95] font-bold tracking-[-0.04em] text-ink md:text-6xl">My music is on pause.</h1>
+          <h1 className={`${pageTitle} text-ink`}>My music is on pause.</h1>
           <p className="mt-4 max-w-[60ch] text-lg leading-relaxed text-mute">No songs are saved yet, or the site couldn&apos;t reach them. Check back in a few minutes.</p>
         </Tile>
       ) : (

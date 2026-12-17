@@ -3,6 +3,7 @@ import { Tile } from "@/components/board/Tile";
 import { RouteShape } from "@/components/moving/RouteShape";
 import { StepsYear } from "@/components/moving/StepsYear";
 import { getMoving } from "@/lib/garmin/server";
+import { pageShell, pageTitle } from "@/components/ui/page";
 
 export const revalidate = 3600;
 
@@ -26,16 +27,16 @@ const dayLabel = (iso: string) => {
 export default async function MovingPage() {
   const moving = await getMoving();
   return (
-    <main className="mx-auto w-full max-w-[1400px] px-4 pt-24 pb-24 md:px-8">
+    <main className={`${pageShell}`}>
       {!moving ? (
         <Tile core="bg-surface p-6 md:p-9">
-          <h1 className="text-4xl leading-[0.95] font-bold tracking-[-0.04em] text-ink md:text-6xl">My step counter is taking a break.</h1>
+          <h1 className={`${pageTitle} text-ink`}>My step counter is taking a break.</h1>
           <p className="mt-4 max-w-[60ch] text-lg leading-relaxed text-mute">My Garmin did not answer just now. Check back in an hour.</p>
         </Tile>
       ) : (
         <div className="flex flex-col gap-5">
           <Tile core="bg-surface p-6 md:p-9">
-            <h1 className="text-4xl leading-[0.95] font-bold tracking-[-0.04em] text-balance text-ink md:text-6xl">
+            <h1 className={`${pageTitle} text-ink`}>
               {fmt(moving.totalSteps)} steps so far this year.
             </h1>
             <p className="mt-4 max-w-[60ch] text-lg leading-relaxed text-mute">

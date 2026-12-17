@@ -1,4 +1,4 @@
-import { focusRing, tag } from "@/components/ui/sticker";
+import { focusRing, swatch, tag } from "@/components/ui/sticker";
 import { shortDate, toneWord, type Week } from "@/lib/news/movers";
 
 // The charts stretch to their box, so bars keep a fixed height on phones instead of shrinking with the width.
@@ -121,11 +121,11 @@ export function ToneChart({ weeks }: { weeks: Week[] }) {
     <figure>
       <ul className="mb-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-mute">
         <li className="flex items-center gap-2">
-          <span aria-hidden className="size-2.5 rounded-sm border-[1.5px] border-line bg-accent" />
+          <span aria-hidden className={`${swatch} border-line bg-accent`} />
           Positive
         </li>
         <li className="flex items-center gap-2">
-          <span aria-hidden className="size-2.5 rounded-sm border-[1.5px] border-line bg-tea" />
+          <span aria-hidden className={`${swatch} border-line bg-tea`} />
           Negative
         </li>
       </ul>

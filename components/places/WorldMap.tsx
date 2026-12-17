@@ -1,4 +1,4 @@
-import { tag } from "@/components/ui/sticker";
+import { swatch, tooltip } from "@/components/ui/sticker";
 import type { WorldMapData } from "@/lib/world-map";
 
 // A five-point star in a 24-unit box.
@@ -41,7 +41,7 @@ export function WorldMap({ map, label, legend = "Countries I have been to" }: { 
                 <path d={STAR} className="fill-tea stroke-night stroke-[2] [stroke-linejoin:round]" />
               </svg>
               <span
-                className={`${tag} pointer-events-none absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 border-line bg-surface text-xs text-ink opacity-0 shadow-tile transition-opacity duration-150 group-hover:opacity-100 motion-reduce:transition-none`}
+                className={`${tooltip} absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 font-semibold opacity-0 transition-opacity duration-150 group-hover:opacity-100 motion-reduce:transition-none`}
               >
                 {s.city}, {s.country}
               </span>
@@ -51,7 +51,7 @@ export function WorldMap({ map, label, legend = "Countries I have been to" }: { 
       </div>
       <figcaption className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-mute">
         <span className="inline-flex items-center gap-2">
-          <span aria-hidden className="inline-block size-3.5 rounded-sm border-2 border-line bg-accent" />
+          <span aria-hidden className={`${swatch} border-line bg-accent`} />
           {legend}
         </span>
         <span className="inline-flex items-center gap-2">

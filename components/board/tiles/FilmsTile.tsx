@@ -1,11 +1,10 @@
 import { ArrowUpRight, FilmSlate, Heart } from "@phosphor-icons/react/dist/ssr";
 import Image from "next/image";
-import { tag } from "@/components/ui/sticker";
+import { focusRingOnColor, tag } from "@/components/ui/sticker";
 import { LETTERBOXD_PROFILE, LETTERBOXD_USER, stars, type Film } from "@/lib/letterboxd";
 import { timeAgo } from "@/lib/time";
 import { Tile } from "../Tile";
 
-const focusRing = "outline-none focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-night";
 
 // Watched dates are calendar days, so noon UTC keeps "2 days ago" from flipping with the reader's zone.
 const watched = (film: Film) => timeAgo(`${film.watchedOn}T12:00:00Z`).replace("just now", "today");
@@ -33,7 +32,7 @@ function Header() {
         target="_blank"
         rel="noopener noreferrer"
         aria-label={`${LETTERBOXD_USER} on Letterboxd`}
-        className={`${tag} inline-flex items-center gap-1 border-night bg-tea text-[11px] text-night ${focusRing}`}
+        className={`${tag} inline-flex items-center gap-1 border-night bg-tea text-[11px] text-night ${focusRingOnColor}`}
       >
         Letterboxd
         <ArrowUpRight weight="bold" size={10} aria-hidden />
@@ -63,7 +62,7 @@ export function FilmsTile({ films }: { films: Film[] }) {
             href={latest.url}
             target="_blank"
             rel="noopener noreferrer"
-            className={`mt-1 block rounded text-2xl leading-tight font-bold tracking-tight text-night hover:underline ${focusRing}`}
+            className={`mt-1 block rounded text-2xl leading-tight font-bold tracking-tight text-night hover:underline ${focusRingOnColor}`}
           >
             {latest.title}
             {latest.year && <span className="font-medium text-night/70"> ({latest.year})</span>}

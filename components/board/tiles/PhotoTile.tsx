@@ -7,6 +7,7 @@ import { collectorPhotoLoader, isCollectorPhotoSrc } from "@/lib/collector-photo
 import type { Photo } from "@/lib/now";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { Tile } from "../Tile";
+import { focusRingOnNight } from "@/components/ui/sticker";
 
 const INTERVAL_MS = 6000;
 const SIZES = "(min-width: 1024px) 25vw, (min-width: 768px) 50vw, 100vw";
@@ -111,7 +112,7 @@ export function PhotoTile({ photos }: { photos: Photo[] }) {
             aria-label="Pause photo slideshow"
             aria-pressed={paused}
             onClick={() => setPaused((p) => !p)}
-            className="absolute right-3 bottom-3 flex size-11 items-center justify-center rounded-full bg-night/55 text-snow outline-none transition-transform duration-300 ease-spring active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-snow"
+            className={`absolute right-3 bottom-3 flex size-11 items-center justify-center rounded-full bg-night/55 text-snow transition-transform duration-300 ease-spring active:scale-[0.94] ${focusRingOnNight}`}
           >
             {paused ? <Play weight="light" size={20} aria-hidden /> : <Pause weight="light" size={20} aria-hidden />}
           </button>

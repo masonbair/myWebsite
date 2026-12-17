@@ -1,6 +1,7 @@
 import { ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
-import { focusRing } from "@/components/ui/sticker";
+import { chipButton } from "@/components/ui/sticker";
 import type { HeroSong } from "@/lib/music-server";
+import { pageTitle } from "@/components/ui/page";
 
 // Heights at rest, so the wave still reads as one with motion turned off; the delays keep the bars out of step.
 const BARS = [
@@ -21,7 +22,7 @@ function SoundWave() {
   );
 }
 
-const button = `inline-flex items-center gap-1.5 rounded-full border-[2.5px] border-line bg-surface px-4 py-2 text-sm font-bold text-ink shadow-sticker-sm transition-[translate,box-shadow] duration-200 ease-spring hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none motion-reduce:transition-none ${focusRing}`;
+const button = chipButton;
 
 /** The last song Mason played, alone: its cover, blurred, tints the whole tile behind a sharp copy and the title. */
 export function SongHero({ song }: { song: HeroSong }) {
@@ -44,7 +45,7 @@ export function SongHero({ song }: { song: HeroSong }) {
           <SoundWave />
           Last played
         </p>
-        <h1 className="mt-3 text-5xl leading-[0.95] font-bold tracking-[-0.045em] text-balance break-words text-ink md:text-7xl">{song.name}</h1>
+        <h1 className={`mt-3 ${pageTitle} break-words text-ink`}>{song.name}</h1>
         <p className="mt-3 text-xl font-semibold text-ink/85 md:text-2xl">{song.artist}</p>
         <div className="mt-6 flex flex-wrap gap-3">
           {song.appleUrl && (
